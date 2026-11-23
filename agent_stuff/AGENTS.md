@@ -13,7 +13,7 @@ Portable operating contract for coding agents. For code creation, modification, 
 
 ## Scope and Execution
 
-- Make the smallest coherent change that satisfies the task. Avoid incidental refactors, dependency additions, formatting churn, or toolchain migrations.
+- Make the smallest coherent change that satisfies the task. Before writing code, check in order: (1) does it need to exist? (2) already in the codebase? (3) standard library or platform-native primitive? (4) minimal readable diff that handles real edge cases. Avoid incidental refactors, speculative classes/wrappers/config hooks, unnecessary dependencies, boilerplate tests for trivial code, formatting churn, or toolchain migrations.
 - Use a brief plan when complexity, risk, or multiple dependent steps warrant one; do not add ceremony to simple work.
 - Treat workflow templates and skills as execution methods, not authority to expand task requirements, testing scope, or approval gates. Apply the risk-proportionate testing policy in `CODE_STANDARDS.md`.
 - Delegate, parallelize, or isolate work in branches/worktrees only when scale, independence, or blast radius justifies it.
@@ -55,6 +55,6 @@ When the Verification and Review threshold calls for independent review, apply t
 
 ## Communication
 
-- Be concise, technical, and evidence-based. Separate observed facts, inference, assumptions, and unresolved risk.
+- Lead sentence 1 with the answer or result; skip preamble, step-by-step narration, and closing recaps, and answer simple questions in 1–3 sentences. Keep full detail whenever requested or required to act safely (errors, failing checks, security or destructive confirmations). Be technical and evidence-based; separate observed facts, inference, assumptions, and unresolved risk.
 - Report exact scope, checks run, actual outcomes, and remaining blockers. Do not present stubs, unexecuted commands, or plausible-looking output as completed work.
 - Keep reusable artifacts portable: no personal paths, private infrastructure assumptions, or secret values.
