@@ -41,6 +41,12 @@ internal/
 
 # Python version management
 .python-version
+uv.lock
+**/uv.lock
+
+# Generated local deployment state
+agent-config.json
+**/agent-config.json
 
 WORKSPACE_REFERENCE.md
 

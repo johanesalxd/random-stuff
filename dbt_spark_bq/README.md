@@ -62,7 +62,7 @@ export PROJECT_ID="demo-project"
 export REGION="us-central1"
 export ZONE="us-central1-a"
 export CLUSTER_NAME="dbt-spark-demo-cluster"
-export GCS_BUCKET="johanesa-dbt-spark-demo"
+export GCS_BUCKET="your-dbt-spark-demo-bucket"
 export BQ_DATASET="jaffle_shop_demo"
 ```
 
@@ -164,7 +164,7 @@ from pyspark.sql import SparkSession
 
 spark = SparkSession.builder \
     .appName("Write to BigQuery") \
-    .config("spark.sql.warehouse.dir", "gs://johanesa-dbt-spark-demo/hive-warehouse") \
+    .config("spark.sql.warehouse.dir", "gs://your-dbt-spark-demo-bucket/hive-warehouse") \
     .enableHiveSupport() \
     .getOrCreate()
 
@@ -176,7 +176,7 @@ for table in tables:
     df.write \
         .format("bigquery") \
         .option("table", f"demo-project.jaffle_shop_demo.{table}") \
-        .option("temporaryGcsBucket", "johanesa-dbt-spark-demo") \
+        .option("temporaryGcsBucket", "your-dbt-spark-demo-bucket") \
         .mode("overwrite") \
         .save()
     print(f"✓ {table} written to BigQuery")
@@ -227,7 +227,7 @@ bq rm -r -f -d $PROJECT_ID:$BQ_DATASET
 | Resource | Name | Location | Purpose |
 |----------|------|----------|---------|
 | Dataproc Cluster | `dbt-spark-demo-cluster` | us-central1 | Spark execution engine |
-| GCS Bucket | `johanesa-dbt-spark-demo` | us-central1 | Hive metastore storage |
+| GCS Bucket | `your-dbt-spark-demo-bucket` | us-central1 | Hive metastore storage |
 | BigQuery Dataset | `jaffle_shop_demo` | US (multi-region) | Final analytics tables |
 | BigQuery Tables | `customers`, `orders` | US | Transformed data |
 

@@ -1074,4 +1074,4 @@ A: "Demographics require Area Insights API. Today we're showing location intelli
 
 ### Support
 - BigQuery Console: https://console.cloud.google.com/bigquery
-- Places Insights Dataset: `johanesa-playgroun
+- Places Insights Dataset: `example-project-id`

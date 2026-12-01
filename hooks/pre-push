@@ -1,0 +1,17 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+repo_root="$(git rev-parse --show-toplevel)"
+checker="$repo_root/evals/check_public_hygiene.py"
+
+/usr/bin/python3 -IB "$checker" --require-denylist </dev/null
+
+while read -r local_ref local_sha remote_ref remote_sha; do
+  if [[ -z "${local_sha:-}" || "$local_sha" =~ ^0+$ ]]; then
+    continue
+  fi
+  /usr/bin/python3 -IB "$checker" \
+    --check-ref "$local_sha" \
+    --base "${remote_sha:-}" \
+    --require-denylist </dev/null
+done
