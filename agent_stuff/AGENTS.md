@@ -1,6 +1,6 @@
 # Agent Directives
 
-Portable operating contract for coding agents. For code creation, modification, or review, apply the relevant sections of `CODE_STANDARDS.md`. If it is not already in context, read the applicable installed copy: `~/.codex/CODE_STANDARDS.md`, `~/.claude/CODE_STANDARDS.md`, or `~/.gemini/CODE_STANDARDS.md`.
+Portable operating contract for coding agents. For code creation, modification, or review, apply the relevant sections of `CODE_STANDARDS.md`. If it is not already in context, read the applicable installed copy: `~/.codex/CODE_STANDARDS.md`, `~/.claude/CODE_STANDARDS.md`, `~/.gemini/CODE_STANDARDS.md`, or the installed copy beside this file in your harness's global config directory.
 
 @CODE_STANDARDS.md
 

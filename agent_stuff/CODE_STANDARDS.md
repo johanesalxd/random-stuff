@@ -21,6 +21,7 @@ Do not migrate established tooling or reformat unrelated code. Generated and ven
 - [Google JavaScript Style Guide](https://google.github.io/styleguide/jsguide.html)
 - [Google HTML/CSS Style Guide](https://google.github.io/styleguide/htmlcssguide.html)
 - [Google Shell Style Guide](https://google.github.io/styleguide/shellguide.html)
+- [Google Developer Documentation Style Guide](https://developers.google.com/style)
 - [WCAG 2.2](https://www.w3.org/TR/WCAG22/) and [OWASP Cheat Sheets](https://cheatsheetseries.owasp.org/)
 
 Google style is the north star, not a reason to fight repository tooling or current platform standards.
@@ -69,12 +70,13 @@ Google style is the north star, not a reason to fight repository tooling or curr
 - Follow the repository's package manager and lockfile. Lock deployable applications; libraries may need compatible ranges.
 - Use actual ecosystem vulnerability tooling; integrity checks are not vulnerability scans.
 - Document prerequisites, setup, configuration, verification, and operational constraints for the intended audience.
+- Write docs and reports for the reader: lead with the conclusion, use plain direct language, and cut filler, hype, and repeated summaries. Use diagrams only when they improve understanding; no diagram syntax is mandatory.
 - Keep reusable documentation portable: no personal paths, private-service assumptions, or secrets.
 
 ## Python
 
 - Respect the declared Python version and existing packaging configuration.
-- For greenfield applications, prefer `pyproject.toml`, `uv`, Ruff, and pytest when they fit. Do not migrate an established toolchain without explicit scope.
+- For single-file scripts, prefer the standard library; use PEP 723 inline script metadata instead of project scaffolding when dependencies are needed. For greenfield applications, prefer `pyproject.toml`, `uv`, Ruff, and pytest when they fit. Do not migrate an established toolchain without explicit scope.
 - Let configured formatters and linters control layout, imports, and line length.
 - Use type hints where they clarify interfaces. Match syntax to the minimum supported version.
 - Prefer built-in generics and `X | None` when supported. Use the full typing toolkit when it expresses the contract.
@@ -127,9 +129,15 @@ Google style is the north star, not a reason to fight repository tooling or curr
 - Meet applicable WCAG 2.2 AA criteria, including text/non-text contrast, resize/reflow, unobscured keyboard focus, minimum target size or permitted spacing, non-drag alternatives, programmatic status announcements, and accessible authentication that supports password managers and paste.
 - Do not communicate essential state through color, position, hover, or motion alone.
 
+### Standalone HTML Reports
+
+- Emit one self-contained file with inline CSS, JS, and data and no runtime CDN, font, analytics, or network fetches unless requested; keep it readable without JS and printable.
+- Escape all interpolated data using autoescaping templates or `html.escape`; never inject raw tool output.
+- Apply the HTML and Accessibility rules above, and exclude secrets, tokens, or personal paths.
+
 ### CSS and Responsive Design
 
-- Use the project's design system, tokens, components, reset, and browser-support policy.
+- Use the project's design system, tokens, components, reset, and browser-support policy when one exists.
 - Keep layouts usable at representative phone, tablet, and desktop widths, including zoomed text and long content.
 - Respect reduced-motion and relevant platform contrast preferences.
 - Keep selectors understandable and shallow. Avoid unnecessary `!important`, specificity escalation, and arbitrary z-index values.
@@ -162,5 +170,3 @@ Google style is the north star, not a reason to fight repository tooling or curr
 
 - Follow repository history and commit conventions; do not impose Conventional Commits or fixed subject lengths globally.
 - Keep commits coherent; exclude unrelated cleanup, generated files, and formatting churn.
-- Use diagrams only when they improve understanding; no diagram syntax is mandatory.
-- For reusable projects, document setup, configuration, dependency checks, tests, and deployment assumptions without personal-machine coupling.
