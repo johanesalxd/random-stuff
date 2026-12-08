@@ -17,6 +17,11 @@ All data is sourced from the public **Overture Maps Foundation** BigQuery datase
 | `v_sg_s2_density_k10` | View | Virtual | Server-side S2 Level-13 (~1.27 km²) density cells enforcing a `k >= 10` privacy floor so raw coordinates never leave BigQuery. |
 | `v_sg_hub_catchment_500m` | View | Virtual | Pre-joined 500m Walk-Cycle-Ride catchment KPIs (`ST_DWITHIN`, `ST_BUFFER`, `ST_DISTANCE`) across all 10 hubs. |
 
+## Two-Tab Web Experience
+
+1. **Overview & Architecture Tab (`?tab=overview`):** Single-page visual briefing showing the 5-layer Singapore architecture diagram (Bronze Parquet → Clustered BigQuery `GEOGRAPHY` Gold → Governed S2/Catchment Views → Cloud Run + Gemini → `MapLibre`/`deck.gl`), live `INFORMATION_SCHEMA` dataset inventory, security/cost guardrails, and 1-click **Launch Act 1–4** buttons.
+2. **Live Interactive Map Tab (default):** Full-bleed `MapLibre` + `deck.gl` Singapore map paired with the 4-Act *"Walk-Cycle-Ride"* storyline and a collapsible **Live SQL & Telemetry X-Ray** drawer (**Copy SQL** button for BigQuery Studio / Geo Viz).
+
 ## 4-Act Storyline ("Walk-Cycle-Ride" Hub Accessibility)
 
 1. **Act 1 — Transport Backbone (`ST_LENGTH`):** Inspect Singapore's expressway and rail spine queried live from `CLUSTER BY geometry` tables.

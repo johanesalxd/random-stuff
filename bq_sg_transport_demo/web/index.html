@@ -43,20 +43,39 @@
     header {
       display: flex; align-items: center; justify-content: space-between;
       padding: 0 20px; background: var(--surface); border-bottom: 1px solid var(--border);
-      z-index: 20;
+      z-index: 20; gap: 16px;
     }
-    .brand { display: flex; align-items: center; gap: 12px; }
+    .brand { display: flex; align-items: center; gap: 12px; min-width: 0; }
     .brand-dot {
-      width: 10px; height: 10px; border-radius: 50%;
+      width: 10px; height: 10px; border-radius: 50%; flex-shrink: 0;
       background: linear-gradient(135deg, var(--blue), var(--green));
     }
-    .brand h1 { margin: 0; font-size: 15px; font-weight: 700; letter-spacing: -0.01em; }
-    .brand span { font-size: 12px; color: var(--muted); font-weight: 500; }
+    .brand h1 { margin: 0; font-size: 15px; font-weight: 700; letter-spacing: -0.01em; white-space: nowrap; }
+    .brand span { font-size: 11.5px; color: var(--muted); font-weight: 500; display: block; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+
+    /* Top-Level View Tabs */
+    .nav-tabs {
+      display: inline-flex; align-items: center; gap: 4px;
+      background: #f1f3f4; padding: 3px; border-radius: 10px; border: 1px solid #e8eaed;
+    }
+    .nav-tab {
+      border: none; background: transparent; color: var(--muted);
+      font-family: inherit; font-size: 12.5px; font-weight: 600;
+      padding: 6px 14px; border-radius: 7px; cursor: pointer; transition: all 0.15s ease;
+      display: inline-flex; align-items: center; gap: 6px;
+    }
+    .nav-tab:hover { color: var(--text); }
+    .nav-tab.active {
+      background: var(--surface); color: var(--blue);
+      box-shadow: 0 1px 2px rgba(60, 64, 67, 0.15);
+    }
+
     .header-actions { display: flex; align-items: center; gap: 10px; }
     .pill {
       display: inline-flex; align-items: center; gap: 6px;
       padding: 5px 10px; border-radius: 999px; font-size: 12px; font-weight: 600;
       background: var(--blue-soft); color: var(--blue); border: 1px solid #d2e3fc;
+      white-space: nowrap;
     }
     .pill.live::before {
       content: ""; width: 7px; height: 7px; border-radius: 50%; background: var(--green);
@@ -65,19 +84,122 @@
       display: inline-flex; align-items: center; gap: 6px;
       padding: 7px 12px; border-radius: 8px; border: 1px solid var(--border);
       background: var(--surface); color: var(--text); font-size: 12.5px; font-weight: 600;
-      cursor: pointer; transition: all 0.15s ease;
+      cursor: pointer; transition: all 0.15s ease; font-family: inherit;
     }
     .btn:hover { background: #f1f3f4; }
     .btn.primary { background: var(--blue); color: #fff; border-color: var(--blue); }
     .btn.primary:hover { background: #1557b0; }
 
-    /* Main split */
-    .main-grid {
-      display: grid;
-      grid-template-columns: 375px 1fr;
-      height: 100%;
-      min-height: 0;
+    /* Views */
+    .view-panel { display: none; height: 100%; min-height: 0; }
+    .view-panel.active { display: block; }
+    #view-map.active { display: grid; grid-template-columns: 375px 1fr; }
+
+    /* Overview & Architecture Page */
+    #view-overview {
+      overflow-y: auto;
+      padding: 24px 28px 48px;
+      background: var(--bg);
     }
+    .ov-container {
+      max-width: 1180px;
+      margin: 0 auto;
+      display: flex;
+      flex-direction: column;
+      gap: 20px;
+    }
+    .hero-card {
+      background: linear-gradient(135deg, #ffffff 0%, #f4f8ff 100%);
+      border: 1px solid #d2e3fc;
+      border-radius: 16px;
+      padding: 22px 26px;
+      box-shadow: var(--shadow);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 24px;
+      flex-wrap: wrap;
+    }
+    .hero-text { max-width: 740px; }
+    .hero-kicker {
+      font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.06em;
+      color: var(--blue); margin-bottom: 6px;
+    }
+    .hero-card h2 { margin: 0 0 8px; font-size: 22px; font-weight: 700; letter-spacing: -0.02em; }
+    .hero-card p { margin: 0; font-size: 13.5px; color: var(--muted); line-height: 1.55; }
+    .hero-stats {
+      display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; min-width: 310px;
+    }
+    .hero-stat {
+      background: var(--surface); border: 1px solid #d2e3fc; border-radius: 10px;
+      padding: 10px 12px; text-align: center;
+    }
+    .hero-stat .v { font-size: 18px; font-weight: 700; color: var(--blue); }
+    .hero-stat .k { font-size: 11px; color: var(--muted); margin-top: 2px; }
+
+    .ov-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 20px 22px;
+      box-shadow: var(--shadow);
+    }
+    .ov-card-head {
+      display: flex; align-items: baseline; justify-content: space-between;
+      gap: 12px; margin-bottom: 12px; flex-wrap: wrap;
+    }
+    .ov-card h3 { margin: 0; font-size: 15.5px; font-weight: 700; }
+    .ov-card .sub { font-size: 12.5px; color: var(--muted); }
+
+    .arch-wrap {
+      width: 100%;
+      overflow-x: auto;
+      background: #fafbfd;
+      border: 1px solid #e8eaed;
+      border-radius: 12px;
+      padding: 14px;
+    }
+    .arch-wrap svg { width: 100%; height: auto; display: block; min-width: 820px; }
+
+    .acts-grid {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 12px;
+    }
+    @media (max-width: 1050px) {
+      .acts-grid { grid-template-columns: repeat(2, 1fr); }
+    }
+    .ov-act {
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 14px;
+      background: var(--surface);
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: 10px;
+    }
+    .ov-act.a1 { border-top: 3px solid var(--blue); }
+    .ov-act.a2 { border-top: 3px solid var(--green); }
+    .ov-act.a3 { border-top: 3px solid var(--amber); }
+    .ov-act.a4 { border-top: 3px solid var(--purple); }
+    .ov-act h4 { margin: 6px 0 4px; font-size: 13.5px; font-weight: 700; }
+    .ov-act p { margin: 0; font-size: 12px; color: var(--muted); line-height: 1.45; }
+    .ov-act code { font-family: 'JetBrains Mono', monospace; font-size: 11px; background: #f1f3f4; padding: 1px 4px; border-radius: 4px; }
+
+    .guardrails-grid {
+      display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px;
+    }
+    @media (max-width: 900px) {
+      .guardrails-grid { grid-template-columns: 1fr; }
+    }
+    .guard-box {
+      background: #f8f9fa; border: 1px solid #e8eaed; border-radius: 10px; padding: 12px 14px;
+    }
+    .guard-box b { display: block; font-size: 12.5px; margin-bottom: 4px; color: var(--text); }
+    .guard-box span { font-size: 12px; color: var(--muted); line-height: 1.45; }
+
+    /* Left Rail (Live Map View) */
     aside {
       background: var(--surface);
       border-right: 1px solid var(--border);
@@ -91,7 +213,6 @@
       font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.06em;
       color: var(--muted); margin: 4px 0 2px;
     }
-    /* Overview Card */
     .overview-card {
       background: linear-gradient(180deg, #f8fbff 0%, #ffffff 100%);
       border: 1px solid #d2e3fc;
@@ -103,17 +224,13 @@
       display: flex; align-items: center; justify-content: space-between;
     }
     .overview-card p { margin: 0 0 8px; font-size: 12px; line-height: 1.45; color: var(--muted); }
-    .mini-stats {
-      display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px;
-    }
+    .mini-stats { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; }
     .mini-stat {
-      background: var(--surface); border: 1px solid #e8eaed; border-radius: 8px;
-      padding: 6px 8px;
+      background: var(--surface); border: 1px solid #e8eaed; border-radius: 8px; padding: 6px 8px;
     }
     .mini-stat .v { font-size: 13px; font-weight: 700; color: var(--text); }
     .mini-stat .k { font-size: 10.5px; color: var(--muted); }
 
-    /* Act cards */
     .act-card {
       border: 1px solid var(--border);
       border-radius: var(--radius);
@@ -129,13 +246,11 @@
     .act-card.act-3.active { border-color: var(--amber); background: #fffdf7; }
     .act-card.act-4.active { border-color: var(--purple); background: #fcf9ff; }
     .act-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
-    .act-badge {
-      font-size: 10.5px; font-weight: 700; padding: 2px 7px; border-radius: 999px;
-    }
-    .act-1 .act-badge { background: var(--blue-soft); color: var(--blue); }
-    .act-2 .act-badge { background: var(--green-soft); color: var(--green); }
-    .act-3 .act-badge { background: var(--amber-soft); color: var(--amber); }
-    .act-4 .act-badge { background: var(--purple-soft); color: var(--purple); }
+    .act-badge { font-size: 10.5px; font-weight: 700; padding: 2px 7px; border-radius: 999px; }
+    .act-1 .act-badge, .a1 .act-badge { background: var(--blue-soft); color: var(--blue); }
+    .act-2 .act-badge, .a2 .act-badge { background: var(--green-soft); color: var(--green); }
+    .act-3 .act-badge, .a3 .act-badge { background: var(--amber-soft); color: var(--amber); }
+    .act-4 .act-badge, .a4 .act-badge { background: var(--purple-soft); color: var(--purple); }
     .act-title { margin: 6px 0 3px; font-size: 13.5px; font-weight: 700; }
     .act-desc { margin: 0; font-size: 12px; color: var(--muted); line-height: 1.4; }
     .controls {
@@ -158,41 +273,27 @@
     .chip:hover { background: var(--purple-soft); }
 
     /* Right stage: Map + Floating Story Banner + X-Ray Drawer */
-    .stage {
-      position: relative;
-      display: flex;
-      flex-direction: column;
-      min-width: 0;
-      min-height: 0;
-    }
+    .stage { position: relative; display: flex; flex-direction: column; min-width: 0; min-height: 0; }
     #map-container { position: relative; flex: 1; min-height: 0; }
     #map { position: absolute; inset: 0; }
 
     .story-overlay {
-      position: absolute; top: 14px; left: 14px; right: 14px;
-      max-width: 780px;
-      background: rgba(255, 255, 255, 0.95);
-      backdrop-filter: blur(8px);
-      border: 1px solid var(--border);
-      border-radius: var(--radius);
-      padding: 12px 16px;
-      box-shadow: var(--shadow);
-      z-index: 10;
+      position: absolute; top: 14px; left: 14px; right: 14px; max-width: 780px;
+      background: rgba(255, 255, 255, 0.95); backdrop-filter: blur(8px);
+      border: 1px solid var(--border); border-radius: var(--radius);
+      padding: 12px 16px; box-shadow: var(--shadow); z-index: 10;
     }
     .story-overlay .q { font-size: 11px; font-weight: 700; color: var(--blue); text-transform: uppercase; letter-spacing: 0.04em; }
     .story-overlay h3 { margin: 2px 0 4px; font-size: 15px; font-weight: 700; }
     .story-overlay .narr { margin: 0 0 10px; font-size: 12.5px; color: var(--muted); line-height: 1.45; }
     .kpi-strip { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; }
-    .kpi {
-      background: var(--bg); border: 1px solid #e8eaed; border-radius: 8px; padding: 7px 10px;
-    }
+    .kpi { background: var(--bg); border: 1px solid #e8eaed; border-radius: 8px; padding: 7px 10px; }
     .kpi .kv { font-size: 14px; font-weight: 700; color: var(--text); }
     .kpi .kl { font-size: 10.5px; color: var(--muted); }
 
     .map-legend {
       position: absolute; bottom: 16px; right: 16px;
-      background: rgba(255, 255, 255, 0.94);
-      border: 1px solid var(--border); border-radius: 10px;
+      background: rgba(255, 255, 255, 0.94); border: 1px solid var(--border); border-radius: 10px;
       padding: 9px 12px; font-size: 11.5px; box-shadow: var(--shadow); z-index: 10;
       display: flex; flex-direction: column; gap: 5px;
     }
@@ -202,18 +303,14 @@
     .loading-toast {
       position: absolute; bottom: 16px; left: 16px;
       background: #202124; color: #fff; padding: 8px 14px; border-radius: 999px;
-      font-size: 12px; font-weight: 600; z-index: 15; display: none;
-      box-shadow: var(--shadow);
+      font-size: 12px; font-weight: 600; z-index: 15; display: none; box-shadow: var(--shadow);
     }
     .loading-toast.show { display: inline-flex; align-items: center; gap: 8px; }
 
     /* Bottom X-Ray Drawer */
     .xray {
-      background: var(--surface);
-      border-top: 1px solid var(--border);
-      transition: height 0.2s ease;
-      display: flex; flex-direction: column;
-      height: 230px;
+      background: var(--surface); border-top: 1px solid var(--border);
+      transition: height 0.2s ease; display: flex; flex-direction: column; height: 230px;
     }
     .xray.collapsed { height: 40px; }
     .xray-bar {
@@ -234,31 +331,13 @@
       line-height: 1.5; background: #f8f9fa; border: 1px solid #e8eaed;
       border-radius: 8px; padding: 10px 12px; white-space: pre-wrap; color: #1f2937;
     }
-    table.data-tbl {
-      width: 100%; border-collapse: collapse; font-size: 12px;
-    }
+    table.data-tbl { width: 100%; border-collapse: collapse; font-size: 12px; }
     table.data-tbl th, table.data-tbl td {
-      padding: 6px 10px; border-bottom: 1px solid #eef0f2; text-align: left;
+      padding: 7px 10px; border-bottom: 1px solid #eef0f2; text-align: left;
     }
     table.data-tbl th {
       background: #f8f9fa; font-weight: 600; color: var(--muted); position: sticky; top: 0;
     }
-
-    /* Overview Modal */
-    .modal-backdrop {
-      position: fixed; inset: 0; background: rgba(32, 33, 36, 0.45);
-      display: none; align-items: center; justify-content: center; z-index: 50; padding: 20px;
-    }
-    .modal-backdrop.open { display: flex; }
-    .modal {
-      background: var(--surface); border-radius: 14px; max-width: 780px; width: 100%;
-      max-height: 85vh; overflow: auto; padding: 20px 24px; box-shadow: 0 12px 36px rgba(0,0,0,0.22);
-    }
-    .modal h2 { margin: 0 0 6px; font-size: 18px; }
-    .modal p { margin: 0 0 14px; font-size: 13px; color: var(--muted); line-height: 1.5; }
-    .meta-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 14px; }
-    .meta-box { background: var(--bg); border: 1px solid #e8eaed; border-radius: 8px; padding: 10px 12px; font-size: 12px; }
-    .meta-box b { display: block; font-size: 11px; color: var(--muted); text-transform: uppercase; margin-bottom: 3px; }
   </style>
 </head>
 <body>
@@ -268,22 +347,229 @@
       <div class="brand-dot"></div>
       <div>
         <h1>Singapore Walk-Cycle-Ride · BigQuery Geospatial Demo</h1>
-        <span>Open Overture Maps -> BigQuery Native GEOGRAPHY -> deck.gl &amp; Spatial AI Agent</span>
+        <span>Overture Maps → BigQuery Native GEOGRAPHY (asia-southeast1) → deck.gl &amp; Spatial AI Agent</span>
       </div>
     </div>
+
+    <nav class="nav-tabs" aria-label="Primary Views">
+      <button class="nav-tab" id="nav-overview" onclick="switchView('overview')">Overview &amp; Architecture</button>
+      <button class="nav-tab active" id="nav-map" onclick="switchView('map')">Live Interactive Map</button>
+    </nav>
+
     <div class="header-actions">
       <span class="pill live" id="region-pill">asia-southeast1 · Live BigQuery</span>
-      <button class="btn" onclick="openOverviewModal()">Dataset Overview</button>
-      <button class="btn" onclick="toggleXray()">SQL X-Ray</button>
+      <button class="btn" id="btn-xray-top" onclick="toggleXray()">SQL X-Ray</button>
     </div>
   </header>
 
-  <div class="main-grid">
+  <!-- VIEW 1: OVERVIEW & ARCHITECTURE TAB -->
+  <section id="view-overview" class="view-panel">
+    <div class="ov-container">
+      <div class="hero-card">
+        <div class="hero-text">
+          <div class="hero-kicker">Architecture &amp; Storyline Briefing · Singapore Region (asia-southeast1)</div>
+          <h2>Walk-Cycle-Ride: Singapore First/Last-Mile Hub Accessibility</h2>
+          <p>
+            This single-page demo illustrates how a layered Google Cloud geospatial platform turns raw open map data into
+            governed, sub-second SQL analytics, privacy-safe S2 density grids, and natural-language AI exploration —
+            using <b>zero external GIS servers</b> and a <b>basemap-agnostic MapLibre + deck.gl frontend</b>.
+          </p>
+        </div>
+        <div class="hero-stats">
+          <div class="hero-stat"><div class="v" id="hero-roads">—</div><div class="k">Road &amp; Rail Segs</div></div>
+          <div class="hero-stat"><div class="v" id="hero-places">—</div><div class="k">SG Amenities</div></div>
+          <div class="hero-stat"><div class="v" id="hero-hubs">—</div><div class="k">MRT Hubs</div></div>
+        </div>
+      </div>
+
+      <!-- 5-Layer Architecture Diagram (Matches Opener Slide 1) -->
+      <div class="ov-card">
+        <div class="ov-card-head">
+          <h3>End-to-End 5-Layer Architecture (How This Demo Is Built)</h3>
+          <span class="sub">Open Parquet Bronze → Clustered Native BigQuery GEOGRAPHY Gold → Governed Views → Cloud Run &amp; Gemini → Any Map / BI App</span>
+        </div>
+        <div class="arch-wrap">
+          <svg viewBox="0 0 1100 320" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="5-Layer BigQuery Geospatial Demo Architecture">
+            <defs>
+              <marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+                <path d="M 0 1 L 10 5 L 0 9 z" fill="#5f6368" />
+              </marker>
+            </defs>
+            <!-- Outer Singapore Region Boundary -->
+            <rect x="8" y="8" width="1084" height="304" rx="14" fill="#ffffff" stroke="#d2e3fc" stroke-width="1.5" stroke-dasharray="6 4" />
+            <text x="24" y="30" font-family="Inter, sans-serif" font-size="11" font-weight="700" fill="#1a73e8">SINGAPORE REGION GUARDRAILS · asia-southeast1 · LEAST-PRIVILEGE RUNTIME SA · IAP AUTH · 100 MB SCAN CAP</text>
+
+            <!-- Layer 1: Store -->
+            <rect x="24" y="48" width="184" height="196" rx="12" fill="#f8f9fa" stroke="#dadce0" stroke-width="1.5" />
+            <rect x="24" y="48" width="184" height="32" rx="12" fill="#202124" />
+            <rect x="24" y="68" width="184" height="12" fill="#202124" />
+            <text x="38" y="69" font-family="Inter, sans-serif" font-size="11.5" font-weight="700" fill="#ffffff">1 · STORE (BRONZE)</text>
+            <text x="38" y="102" font-family="Inter, sans-serif" font-size="12.5" font-weight="700" fill="#202124">Cloud Storage</text>
+            <text x="38" y="120" font-family="Inter, sans-serif" font-size="11" fill="#5f6368">Open Parquet archive</text>
+            <text x="38" y="136" font-family="Inter, sans-serif" font-size="11" fill="#5f6368">sliced from Overture Maps</text>
+            <text x="38" y="152" font-family="Inter, sans-serif" font-size="11" fill="#5f6368">(release 2026-11-18).</text>
+            <rect x="36" y="172" width="160" height="58" rx="8" fill="#ffffff" stroke="#e8eaed" />
+            <text x="46" y="191" font-family="JetBrains Mono, monospace" font-size="10" fill="#202124">roads_rail_*.parquet</text>
+            <text x="46" y="207" font-family="JetBrains Mono, monospace" font-size="10" fill="#202124">places_*.parquet</text>
+            <text x="46" y="222" font-family="Inter, sans-serif" font-size="10" fill="#5f6368">SG bbox · WGS84</text>
+
+            <line x1="208" y1="146" x2="238" y2="146" stroke="#5f6368" stroke-width="1.8" marker-end="url(#arrow)" />
+
+            <!-- Layer 2: Analyze -->
+            <rect x="242" y="48" width="194" height="196" rx="12" fill="#f4f8ff" stroke="#aecbfa" stroke-width="1.5" />
+            <rect x="242" y="48" width="194" height="32" rx="12" fill="#1a73e8" />
+            <rect x="242" y="68" width="194" height="12" fill="#1a73e8" />
+            <text x="256" y="69" font-family="Inter, sans-serif" font-size="11.5" font-weight="700" fill="#ffffff">2 · ANALYZE (GOLD)</text>
+            <text x="256" y="102" font-family="Inter, sans-serif" font-size="12.5" font-weight="700" fill="#1a73e8">BigQuery Geospatial</text>
+            <text x="256" y="120" font-family="Inter, sans-serif" font-size="11" fill="#3c4043">Native GEOGRAPHY tables</text>
+            <text x="256" y="136" font-family="Inter, sans-serif" font-size="11" fill="#3c4043">with CLUSTER BY geometry</text>
+            <text x="256" y="152" font-family="Inter, sans-serif" font-size="11" fill="#3c4043">for S2 spatial pruning.</text>
+            <rect x="254" y="172" width="170" height="58" rx="8" fill="#ffffff" stroke="#d2e3fc" />
+            <text x="264" y="191" font-family="JetBrains Mono, monospace" font-size="10" fill="#1a73e8">ST_LENGTH · ST_BUFFER</text>
+            <text x="264" y="207" font-family="JetBrains Mono, monospace" font-size="10" fill="#1a73e8">ST_DWITHIN · ST_DISTANCE</text>
+            <text x="264" y="222" font-family="JetBrains Mono, monospace" font-size="10" fill="#1a73e8">S2_CELLIDFROMPOINT</text>
+
+            <line x1="436" y1="146" x2="466" y2="146" stroke="#5f6368" stroke-width="1.8" marker-end="url(#arrow)" />
+
+            <!-- Layer 3: Govern -->
+            <rect x="470" y="48" width="190" height="196" rx="12" fill="#fffdf5" stroke="#fdd663" stroke-width="1.5" />
+            <rect x="470" y="48" width="190" height="32" rx="12" fill="#b06000" />
+            <rect x="470" y="68" width="190" height="12" fill="#b06000" />
+            <text x="484" y="69" font-family="Inter, sans-serif" font-size="11.5" font-weight="700" fill="#ffffff">3 · GOVERN &amp; SHARE</text>
+            <text x="484" y="102" font-family="Inter, sans-serif" font-size="12.5" font-weight="700" fill="#b06000">Views, S2 &amp; Guardrails</text>
+            <text x="484" y="120" font-family="Inter, sans-serif" font-size="11" fill="#3c4043">Catalog table/col metadata,</text>
+            <text x="484" y="136" font-family="Inter, sans-serif" font-size="11" fill="#3c4043">k≥10 server-side S2 cells,</text>
+            <text x="484" y="152" font-family="Inter, sans-serif" font-size="11" fill="#3c4043">&amp; dataset-scoped IAM.</text>
+            <rect x="482" y="172" width="166" height="58" rx="8" fill="#ffffff" stroke="#fde293" />
+            <text x="492" y="191" font-family="JetBrains Mono, monospace" font-size="10" fill="#b06000">v_sg_s2_density_k10</text>
+            <text x="492" y="207" font-family="JetBrains Mono, monospace" font-size="10" fill="#b06000">v_sg_hub_catchment_500m</text>
+            <text x="492" y="222" font-family="Inter, sans-serif" font-size="10" fill="#5f6368">Zero raw PII egress</text>
+
+            <line x1="660" y1="146" x2="690" y2="146" stroke="#5f6368" stroke-width="1.8" marker-end="url(#arrow)" />
+
+            <!-- Layer 4: Runtime & AI -->
+            <rect x="694" y="48" width="186" height="196" rx="12" fill="#f4fbf6" stroke="#a8dab5" stroke-width="1.5" />
+            <rect x="694" y="48" width="186" height="32" rx="12" fill="#188038" />
+            <rect x="694" y="68" width="186" height="12" fill="#188038" />
+            <text x="708" y="69" font-family="Inter, sans-serif" font-size="11.5" font-weight="700" fill="#ffffff">4 · SERVE &amp; REASON</text>
+            <text x="708" y="102" font-family="Inter, sans-serif" font-size="12.5" font-weight="700" fill="#188038">Cloud Run + Vertex AI</text>
+            <text x="708" y="120" font-family="Inter, sans-serif" font-size="11" fill="#3c4043">FastAPI backend behind</text>
+            <text x="708" y="136" font-family="Inter, sans-serif" font-size="11" fill="#3c4043">IAP + Gemini 2.5 Flash</text>
+            <text x="708" y="152" font-family="Inter, sans-serif" font-size="11" fill="#3c4043">spatial SQL agent.</text>
+            <rect x="706" y="172" width="162" height="58" rx="8" fill="#ffffff" stroke="#ceead6" />
+            <text x="716" y="191" font-family="Inter, sans-serif" font-size="10.5" font-weight="600" fill="#188038">Fail-Closed SQL Gate</text>
+            <text x="716" y="207" font-family="Inter, sans-serif" font-size="10" fill="#5f6368">Single SELECT + allowlist</text>
+            <text x="716" y="222" font-family="Inter, sans-serif" font-size="10" fill="#5f6368">dry_run ≤ 100 MB + 30 rpm</text>
+
+            <line x1="880" y1="146" x2="910" y2="146" stroke="#5f6368" stroke-width="1.8" marker-end="url(#arrow)" />
+
+            <!-- Layer 5: Consume -->
+            <rect x="914" y="48" width="162" height="196" rx="12" fill="#fbf7ff" stroke="#d7b7f5" stroke-width="1.5" />
+            <rect x="914" y="48" width="162" height="32" rx="12" fill="#7627bb" />
+            <rect x="914" y="68" width="162" height="12" fill="#7627bb" />
+            <text x="928" y="69" font-family="Inter, sans-serif" font-size="11.5" font-weight="700" fill="#ffffff">5 · CONSUME</text>
+            <text x="928" y="102" font-family="Inter, sans-serif" font-size="12.5" font-weight="700" fill="#7627bb">Any Map / BI / AI</text>
+            <text x="928" y="120" font-family="Inter, sans-serif" font-size="11" fill="#3c4043">MapLibre + deck.gl</text>
+            <text x="928" y="136" font-family="Inter, sans-serif" font-size="11" fill="#3c4043">(this live Web App),</text>
+            <text x="928" y="152" font-family="Inter, sans-serif" font-size="11" fill="#3c4043">zero Maps API key.</text>
+            <rect x="926" y="172" width="138" height="58" rx="8" fill="#ffffff" stroke="#e9d2fd" />
+            <text x="936" y="191" font-family="Inter, sans-serif" font-size="10" fill="#7627bb">• BQ Studio Map Tab</text>
+            <text x="936" y="207" font-family="Inter, sans-serif" font-size="10" fill="#7627bb">• BigQuery Geo Viz</text>
+            <text x="936" y="222" font-family="Inter, sans-serif" font-size="10" fill="#7627bb">• Looker / Looker Studio</text>
+
+            <!-- Bottom Lineage Bar -->
+            <rect x="24" y="260" width="1052" height="36" rx="8" fill="#f1f3f4" stroke="#e8eaed" />
+            <text x="40" y="282" font-family="Inter, sans-serif" font-size="11.5" font-weight="600" fill="#3c4043">
+              Every map interaction executes live SQL against BigQuery (asia-southeast1) and exposes exact SQL, bytes scanned, and latency in the SQL X-Ray drawer.
+            </text>
+          </svg>
+        </div>
+      </div>
+
+      <!-- 4 Storyline Acts Quick Launcher -->
+      <div class="ov-card">
+        <div class="ov-card-head">
+          <h3>4-Act Live Walkthrough — Click Any Act to Jump Straight to the Map</h3>
+          <span class="sub">Maps 1:1 to Slide 7 of the Opener Deck</span>
+        </div>
+        <div class="acts-grid">
+          <div class="ov-act a1">
+            <div>
+              <span class="act-badge">ACT 1 · BACKBONE</span>
+              <h4>Map Singapore's Transport Spine</h4>
+              <p>Queries clustered <code>sg_roads_rail</code> LineStrings using <code>ST_LENGTH</code> to plot expressways and rail corridors across Singapore.</p>
+            </div>
+            <button class="btn primary" style="justify-content:center;" onclick="launchActFromOverview(1)">Launch Act 1 →</button>
+          </div>
+          <div class="ov-act a2">
+            <div>
+              <span class="act-badge">ACT 2 · CATCHMENT</span>
+              <h4>500m First/Last-Mile Hub Access</h4>
+              <p>Joins <code>sg_transit_hubs</code> × <code>sg_places</code> via <code>ST_DWITHIN</code> &amp; <code>ST_BUFFER</code> to compare rich hubs (Orchard, Jurong East) vs. gaps (Tuas Link).</p>
+            </div>
+            <button class="btn primary" style="justify-content:center;" onclick="launchActFromOverview(2)">Launch Act 2 →</button>
+          </div>
+          <div class="ov-act a3">
+            <div>
+              <span class="act-badge">ACT 3 · PRIVACY GRID</span>
+              <h4>Server-Side S2 Density Heatmap</h4>
+              <p>Compresses 155k points into <code>k≥10</code> S2 Level-13 polygons via <code>S2_CELLIDFROMPOINT</code> + zone scoping — zero raw points sent to browser.</p>
+            </div>
+            <button class="btn primary" style="justify-content:center;" onclick="launchActFromOverview(3)">Launch Act 3 →</button>
+          </div>
+          <div class="ov-act a4">
+            <div>
+              <span class="act-badge">ACT 4 · SPATIAL AGENT</span>
+              <h4>Ask the Transport Map in English</h4>
+              <p>Gemini synthesizes single-<code>SELECT</code> spatial SQL, validates via BigQuery <code>dry_run</code>, executes live, and plots returned GeoJSON onto <code>deck.gl</code>.</p>
+            </div>
+            <button class="btn primary" style="justify-content:center;" onclick="launchActFromOverview(4)">Launch Act 4 →</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Live BigQuery Dataset Inventory -->
+      <div class="ov-card">
+        <div class="ov-card-head">
+          <h3>Live BigQuery Dataset Inventory (<code>INFORMATION_SCHEMA</code>)</h3>
+          <span class="sub" id="ov-meta-summary">Loading live metadata from BigQuery...</span>
+        </div>
+        <div style="overflow-x:auto;">
+          <table class="data-tbl" id="ov-tables-inline"></table>
+        </div>
+      </div>
+
+      <!-- Security & Portability Guardrails -->
+      <div class="ov-card">
+        <div class="ov-card-head">
+          <h3>Production Security &amp; Cost Guardrails Built Into This Demo</h3>
+          <span class="sub">Zero hardcoded secrets · 1:1 provision &amp; teardown scripts</span>
+        </div>
+        <div class="guardrails-grid">
+          <div class="guard-box">
+            <b>Dataset-Scoped Least-Privilege IAM</b>
+            <span>Cloud Run runs under a dedicated runtime SA granted read access strictly to <code>sg_transport_demo</code>—isolated from all other datasets in the project.</span>
+          </div>
+          <div class="guard-box">
+            <b>Fail-Closed Agent SQL &amp; Scan Caps</b>
+            <span>Every LLM-generated query passes single-statement <code>SELECT</code> validation, dataset allowlist checks, a mandatory BigQuery <code>dry_run ≤ 100 MB</code> gate, and a 30 req/min rate limit.</span>
+          </div>
+          <div class="guard-box">
+            <b>Basemap-Agnostic WebGL Serving</b>
+            <span>Uses open <code>MapLibre</code> + <code>deck.gl</code> (compatible with Google Maps, Carto, or agency vector tiles) following the May 2026 retirement of legacy Maps JS <code>HeatmapLayer</code>.</span>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- VIEW 2: LIVE INTERACTIVE MAP TAB -->
+  <section id="view-map" class="view-panel active">
     <aside>
       <div class="overview-card">
         <h2>
           <span>About This Singapore Dataset</span>
-          <a href="#" onclick="openOverviewModal(); return false;" style="font-size:11px;color:var(--blue);text-decoration:none;">Inspect Schema →</a>
+          <a href="#" onclick="switchView('overview'); return false;" style="font-size:11px;color:var(--blue);text-decoration:none;">Full Architecture →</a>
         </h2>
         <p>
           100% public <b>Overture Maps (2026-11-18)</b> sliced for Singapore, landed as open Parquet in Cloud Storage and materialized into <b>CLUSTER BY geometry</b> BigQuery tables.
@@ -421,20 +707,7 @@
         </div>
       </div>
     </div>
-  </div>
-</div>
-
-<!-- Dataset Overview Modal -->
-<div class="modal-backdrop" id="overview-modal" onclick="if(event.target===this) closeOverviewModal()">
-  <div class="modal">
-    <div style="display:flex;justify-content:space-between;align-items:center;">
-      <h2>Dataset Overview · Singapore Urban Mobility (Overture Maps)</h2>
-      <button class="btn" onclick="closeOverviewModal()">Close</button>
-    </div>
-    <p id="modal-subtitle">Live metadata queried directly from BigQuery INFORMATION_SCHEMA.</p>
-    <div class="meta-grid" id="modal-meta-grid"></div>
-    <table class="data-tbl" id="modal-tables"></table>
-  </div>
+  </section>
 </div>
 
 <script>
@@ -442,6 +715,27 @@
   let currentAct = 1;
   let lastSql = "";
   let overviewCache = null;
+
+  function switchView(view) {
+    const isOv = view === 'overview';
+    document.getElementById('view-overview').classList.toggle('active', isOv);
+    document.getElementById('view-map').classList.toggle('active', !isOv);
+    document.getElementById('nav-overview').classList.toggle('active', isOv);
+    document.getElementById('nav-map').classList.toggle('active', !isOv);
+    document.getElementById('btn-xray-top').style.display = isOv ? 'none' : 'inline-flex';
+    if (!isOv && map) {
+      setTimeout(() => map.resize(), 40);
+    }
+  }
+
+  function launchActFromOverview(actNum) {
+    switchView('map');
+    if (actNum === 4) {
+      usePrompt('Show all 10 Singapore transit hubs with their 500m catchment rings ranked by amenities_within_500m');
+    } else {
+      selectAct(actNum);
+    }
+  }
 
   function initMap() {
     map = new maplibregl.Map({
@@ -620,9 +914,32 @@
     document.getElementById('region-pill').textContent = `${data.region} · Live BigQuery`;
 
     const byName = Object.fromEntries((data.tables || []).map(t => [t.table_name, t]));
-    document.getElementById('ov-roads').textContent = (byName.sg_roads_rail?.row_count || 0).toLocaleString();
-    document.getElementById('ov-places').textContent = (byName.sg_places?.row_count || 0).toLocaleString();
-    document.getElementById('ov-hubs').textContent = (byName.sg_transit_hubs?.row_count || 0).toLocaleString();
+    const roadsCnt = (byName.sg_roads_rail?.row_count || 0).toLocaleString();
+    const placesCnt = (byName.sg_places?.row_count || 0).toLocaleString();
+    const hubsCnt = (byName.sg_transit_hubs?.row_count || 0).toLocaleString();
+
+    document.getElementById('ov-roads').textContent = roadsCnt;
+    document.getElementById('ov-places').textContent = placesCnt;
+    document.getElementById('ov-hubs').textContent = hubsCnt;
+    document.getElementById('hero-roads').textContent = roadsCnt;
+    document.getElementById('hero-places').textContent = placesCnt;
+    document.getElementById('hero-hubs').textContent = hubsCnt;
+
+    document.getElementById('ov-meta-summary').textContent =
+      `Dataset: ${data.dataset} (${data.region}) · ${data.bounding_box} · Queried in ${data.latency_ms} ms`;
+
+    const rows = data.tables || [];
+    document.getElementById('ov-tables-inline').innerHTML =
+      '<thead><tr><th>Table / View</th><th>Type</th><th>Rows</th><th>Size (MB)</th><th>Clustered By</th><th>Description</th></tr></thead>' +
+      '<tbody>' + rows.map(r => `
+        <tr>
+          <td><code>${r.table_name}</code></td>
+          <td>${r.table_type}</td>
+          <td>${r.table_type === 'VIEW' ? 'Virtual' : r.row_count.toLocaleString()}</td>
+          <td>${r.table_type === 'VIEW' ? '0.00' : r.size_mb.toFixed(2)}</td>
+          <td><code>${r.clustered_by}</code></td>
+          <td>${r.description}</td>
+        </tr>`).join('') + '</tbody>';
 
     const sel = document.getElementById('act2-hub');
     sel.innerHTML = (data.hubs || []).map(h =>
@@ -720,35 +1037,12 @@
     setTimeout(() => setLoading(false), 1800);
   }
 
-  function openOverviewModal() {
-    if (!overviewCache) return;
-    document.getElementById('modal-meta-grid').innerHTML = `
-      <div class="meta-box"><b>Data Source</b>${overviewCache.source}</div>
-      <div class="meta-box"><b>Dataset &amp; Region</b><code>${overviewCache.dataset}</code> (${overviewCache.region})</div>
-      <div class="meta-box"><b>Layered Architecture</b>${overviewCache.architecture}</div>
-      <div class="meta-box"><b>Geographic Coverage</b>${overviewCache.bounding_box}</div>
-    `;
-    const rows = overviewCache.tables || [];
-    document.getElementById('modal-tables').innerHTML =
-      '<thead><tr><th>Table / View</th><th>Type</th><th>Rows</th><th>Size (MB)</th><th>Clustered By</th><th>Description</th></tr></thead>' +
-      '<tbody>' + rows.map(r => `
-        <tr>
-          <td><code>${r.table_name}</code></td>
-          <td>${r.table_type}</td>
-          <td>${r.table_type === 'VIEW' ? 'Virtual' : r.row_count.toLocaleString()}</td>
-          <td>${r.table_type === 'VIEW' ? '0.00' : r.size_mb.toFixed(2)}</td>
-          <td><code>${r.clustered_by}</code></td>
-          <td>${r.description}</td>
-        </tr>`).join('') + '</tbody>';
-    document.getElementById('overview-modal').classList.add('open');
-  }
-
-  function closeOverviewModal() {
-    document.getElementById('overview-modal').classList.remove('open');
-  }
-
   window.addEventListener('DOMContentLoaded', async () => {
     initMap();
+    const params = new URLSearchParams(window.location.search);
+    if (params.get('tab') === 'overview') {
+      switchView('overview');
+    }
     await loadOverview();
     await runAct1();
   });
