@@ -80,6 +80,9 @@
     .pill.live::before {
       content: ""; width: 7px; height: 7px; border-radius: 50%; background: var(--green);
     }
+    .pill.snapshot {
+      background: #f1f3f4; color: #3c4043; border-color: #dadce0;
+    }
     .btn {
       display: inline-flex; align-items: center; gap: 6px;
       padding: 7px 12px; border-radius: 8px; border: 1px solid var(--border);
@@ -306,6 +309,20 @@
       font-size: 12px; font-weight: 600; z-index: 15; display: none; box-shadow: var(--shadow);
     }
     .loading-toast.show { display: inline-flex; align-items: center; gap: 8px; }
+    .notice-banner {
+      display: none; margin-top: 8px; padding: 8px 10px; border-radius: 8px;
+      background: #f8f9fa; border: 1px solid #dadce0; color: var(--muted);
+      font-size: 11.5px; line-height: 1.4;
+    }
+    .notice-banner.show { display: block; }
+    .stage-notice {
+      position: absolute; bottom: 16px; left: 16px; z-index: 14;
+      background: rgba(255, 255, 255, 0.96); color: var(--text);
+      border: 1px solid var(--border); border-radius: 10px;
+      padding: 8px 12px; font-size: 12px; font-weight: 500;
+      box-shadow: var(--shadow); display: none; max-width: 440px;
+    }
+    .stage-notice.show { display: block; }
 
     /* Bottom X-Ray Drawer */
     .xray {
@@ -357,7 +374,7 @@
     </nav>
 
     <div class="header-actions">
-      <span class="pill live" id="region-pill">asia-southeast1 · Live BigQuery</span>
+      <span class="pill live" id="region-pill">Live · asia-southeast1</span>
       <button class="btn" id="btn-xray-top" onclick="toggleXray()">SQL X-Ray</button>
     </div>
   </header>
@@ -480,7 +497,7 @@
             <!-- Bottom Lineage Bar -->
             <rect x="24" y="260" width="1052" height="36" rx="8" fill="#f1f3f4" stroke="#e8eaed" />
             <text x="40" y="282" font-family="Inter, sans-serif" font-size="11.5" font-weight="600" fill="#3c4043">
-              Every map interaction executes live SQL against BigQuery (asia-southeast1) and exposes exact SQL, bytes scanned, and latency in the SQL X-Ray drawer.
+              Two-surface delivery: GitHub Pages serves a zero-cost static snapshot ($0); Cloud Run (Private IAM / IAP) runs live BigQuery + Gemini SQL with full SQL X-Ray.
             </text>
           </svg>
         </div>
@@ -547,8 +564,8 @@
         </div>
         <div class="guardrails-grid">
           <div class="guard-box">
-            <b>Dataset-Scoped IAM &amp; Private-by-Default Auth</b>
-            <span>Cloud Run deploys private by default (Private IAM / optional Direct Cloud Run IAP) and runs under a dedicated runtime SA granted read access strictly to <code>sg_transport_demo</code>—isolated from all other datasets in the project.</span>
+            <b>Two-Surface Delivery &amp; Private-by-Default Auth</b>
+            <span>GitHub Pages serves a pre-captured snapshot with zero GCP credentials or backend calls ($0); live Cloud Run deploys private by default (Private IAM / optional Direct IAP) under a dataset-scoped runtime SA limited to <code>sg_transport_demo</code>.</span>
           </div>
           <div class="guard-box">
             <b>Fail-Closed Agent SQL &amp; Scan Caps</b>
@@ -670,6 +687,7 @@
             <button class="chip" onclick="usePrompt('Show all rail corridor segments in the East and West corridor zones')">East &amp; West rail spine</button>
           </div>
           <button class="btn primary" style="justify-content:center;" onclick="runAct4()">Ask Map &amp; Run Live BigQuery SQL</button>
+          <div class="notice-banner" id="act4-snapshot-note"></div>
         </div>
       </div>
     </aside>
@@ -684,6 +702,7 @@
           <div class="kpi-strip" id="kpi-strip"></div>
         </div>
         <div class="map-legend" id="map-legend"></div>
+        <div class="stage-notice" id="stage-notice"></div>
         <div class="loading-toast" id="loading-toast">Running live BigQuery spatial query...</div>
       </div>
 
@@ -717,6 +736,372 @@
   let overviewCache = null;
   let act2Controller = null;
   let act3Controller = null;
+  let activeMode = 'live'; // 'live' | 'snapshot'
+  let snapshotCache = null;
+  let snapshotPromise = null;
+  let noticeTimer = null;
+
+  class LiveUnavailableError extends Error {
+    constructor(message) {
+      super(message || 'Live session unavailable');
+      this.name = 'LiveUnavailableError';
+    }
+  }
+
+  function setRegionPill(mode, region) {
+    const pill = document.getElementById('region-pill');
+    if (mode === 'snapshot') {
+      const captured = snapshotCache?.meta?.captured_at || '';
+      const capturedDate = captured ? captured.slice(0, 10) : 'static';
+      pill.textContent = 'Interactive Snapshot · $0';
+      pill.classList.remove('live');
+      pill.classList.add('snapshot');
+      pill.title = `Static snapshot captured ${captured || capturedDate} ($0 backend cost)`;
+    } else {
+      pill.textContent = `Live · ${region || 'asia-southeast1'}`;
+      pill.classList.remove('snapshot');
+      pill.classList.add('live');
+      pill.title = 'Live BigQuery + Gemini Cloud Run backend';
+    }
+  }
+
+  function showStageNotice(msg) {
+    const el = document.getElementById('stage-notice');
+    if (!el) return;
+    el.textContent = msg;
+    el.classList.add('show');
+    if (noticeTimer) clearTimeout(noticeTimer);
+    noticeTimer = setTimeout(() => el.classList.remove('show'), 6500);
+  }
+
+  function clearAct4Note() {
+    const el = document.getElementById('act4-snapshot-note');
+    if (el) {
+      el.textContent = '';
+      el.classList.remove('show');
+    }
+  }
+
+  async function resolveMode() {
+    const params = new URLSearchParams(window.location.search);
+    const qMode = (params.get('mode') || '').toLowerCase();
+    if (qMode === 'snapshot' || qMode === 'canned') {
+      activeMode = 'snapshot';
+      return activeMode;
+    }
+    if (qMode === 'live') {
+      activeMode = 'live';
+      return activeMode;
+    }
+    if (location.protocol === 'file:' || location.hostname.endsWith('github.io')) {
+      activeMode = 'snapshot';
+      return activeMode;
+    }
+    const ctrl = new AbortController();
+    const timer = setTimeout(() => ctrl.abort(), 3000);
+    try {
+      const res = await fetch('/api/health', { cache: 'no-store', signal: ctrl.signal });
+      const ct = (res.headers.get('content-type') || '').toLowerCase();
+      if (!res.ok || !ct.includes('application/json')) {
+        activeMode = 'snapshot';
+        return activeMode;
+      }
+      const data = await res.json();
+      activeMode = (data && data.status === 'ok' && data.project_configured) ? 'live' : 'snapshot';
+    } catch (_) {
+      activeMode = 'snapshot';
+    } finally {
+      clearTimeout(timer);
+    }
+    return activeMode;
+  }
+
+  async function loadSnapshot() {
+    if (snapshotCache) return snapshotCache;
+    if (!snapshotPromise) {
+      snapshotPromise = (async () => {
+        const res = await fetch('snapshot/sg_snapshot.json', { cache: 'no-store' });
+        if (!res.ok) throw new Error(`Snapshot unavailable (${res.status})`);
+        snapshotCache = await res.json();
+        return snapshotCache;
+      })();
+    }
+    try {
+      return await snapshotPromise;
+    } catch (err) {
+      snapshotPromise = null;
+      throw err;
+    }
+  }
+
+  async function fetchLiveJson(url, options) {
+    let res;
+    try {
+      res = await fetch(url, options);
+    } catch (err) {
+      if (err && err.name === 'AbortError') throw err;
+      throw new LiveUnavailableError(err?.message || 'Network error');
+    }
+    if (res.status === 401 || res.status === 403 || res.redirected) {
+      throw new LiveUnavailableError(`HTTP ${res.status}`);
+    }
+    const ct = (res.headers.get('content-type') || '').toLowerCase();
+    if (!ct.includes('application/json')) {
+      throw new LiveUnavailableError('Non-JSON response');
+    }
+    let data;
+    try {
+      data = await res.json();
+    } catch (_) {
+      throw new LiveUnavailableError('Invalid JSON response');
+    }
+    if (!res.ok) {
+      throw new Error(formatApiError(data, `Request failed (${res.status})`));
+    }
+    return data;
+  }
+
+  function makeCatchmentRing(lng, lat, radiusM, steps = 64) {
+    const R = 6378137;
+    const latRad = lat * Math.PI / 180;
+    const dLat = (radiusM / R) * (180 / Math.PI);
+    const dLng = dLat / Math.cos(latRad);
+    const ring = [];
+    for (let i = 0; i <= steps; i++) {
+      const theta = (i / steps) * 2 * Math.PI;
+      ring.push([
+        Number((lng + dLng * Math.cos(theta)).toFixed(6)),
+        Number((lat + dLat * Math.sin(theta)).toFixed(6))
+      ]);
+    }
+    return ring;
+  }
+
+  const Data = {
+    live: {
+      overview: () => fetchLiveJson('/api/overview'),
+      act1: (mode) => fetchLiveJson(`/api/act/1?mode=${encodeURIComponent(mode)}`),
+      act2: (hub, radius, signal) =>
+        fetchLiveJson(`/api/act/2?hub=${encodeURIComponent(hub)}&radius_m=${encodeURIComponent(radius)}`, { signal }),
+      act3: (zone, minK, signal) =>
+        fetchLiveJson(`/api/act/3?zone=${encodeURIComponent(zone)}&min_k=${encodeURIComponent(minK)}`, { signal }),
+      act4: (question) =>
+        fetchLiveJson('/api/ask', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ question })
+        })
+    },
+    snapshot: {
+      overview: async () => {
+        const snap = await loadSnapshot();
+        return snap.overview;
+      },
+      act1: async (mode) => {
+        const snap = await loadSnapshot();
+        const a1 = snap.act1;
+        const m = a1.modes[mode] || a1.modes.all;
+        const features = [];
+        for (const row of a1.features) {
+          if (mode === 'all') {
+            if (row[6] !== 1) continue;
+          } else if (row[0] !== mode) {
+            continue;
+          }
+          const coords = row[5];
+          const isMulti = Array.isArray(coords) && Array.isArray(coords[0]) && Array.isArray(coords[0][0]);
+          features.push({
+            type: 'Feature',
+            geometry: { type: isMulti ? 'MultiLineString' : 'LineString', coordinates: coords },
+            properties: {
+              subtype: row[0],
+              class: row[1],
+              route_name: a1.routes[row[2]] || '',
+              corridor_zone: row[3],
+              length_km: row[4]
+            }
+          });
+        }
+        const summaryRows = m.summary_rows || [];
+        const railKm = Number(summaryRows.filter(r => r.subtype === 'rail').reduce((s, r) => s + Number(r.total_km || 0), 0).toFixed(1));
+        const roadKm = Number(summaryRows.filter(r => r.subtype === 'road').reduce((s, r) => s + Number(r.total_km || 0), 0).toFixed(1));
+        const region = snap.meta?.region || 'asia-southeast1';
+        return {
+          act: 1,
+          title: 'Act 1 · Singapore Transport Backbone (Native GEOGRAPHY + ST_LENGTH)',
+          story_question: "Where do Singapore's expressways and rail corridors connect our regional hubs?",
+          narrative: `Snapshot replay of ${features.length.toLocaleString()} native WGS84 LineString segments clustered on geometry in ${region} (${((m.bytes_processed || 0) / 1024).toFixed(0)} KB scanned at capture) — zero external GIS server required.`,
+          metrics: [
+            { label: 'Expressway & Trunk', value: `${roadKm.toLocaleString(undefined, { minimumFractionDigits: 1, maximumFractionDigits: 1 })} km` },
+            { label: 'Rail Corridors', value: `${railKm.toLocaleString(undefined, { minimumFractionDigits: 1, maximumFractionDigits: 1 })} km` },
+            { label: 'Rendered Segments', value: features.length.toLocaleString() },
+            { label: 'Query Latency', value: `${m.latency_ms} ms` }
+          ],
+          geojson: { type: 'FeatureCollection', features },
+          table_rows: summaryRows,
+          sql: m.sql,
+          bytes_processed: m.bytes_processed,
+          latency_ms: m.latency_ms,
+          region,
+          view_state: { longitude: 103.8198, latitude: 1.3521, zoom: 11.1 }
+        };
+      },
+      act2: async (hub, radiusM) => {
+        const snap = await loadSnapshot();
+        const a2 = snap.act2;
+        const rNum = Number(radiusM) || 500;
+        const hubEntry = a2.hubs[hub];
+        if (!hubEntry) throw new Error(`Transit hub not found in snapshot: ${hub}`);
+        const cmp = a2.compare_by_radius[String(rNum)] || a2.compare_by_radius['500'];
+        const cmpRows = cmp ? cmp.cmp_rows : [];
+        const selectedStats = cmpRows.find(r => r.hub_name === hub);
+        const features = [
+          {
+            type: 'Feature',
+            geometry: { type: 'Polygon', coordinates: [makeCatchmentRing(hubEntry.coords[0], hubEntry.coords[1], rNum, 64)] },
+            properties: {
+              feature_kind: 'catchment_ring',
+              label: hub,
+              category: `${hubEntry.zone} · ${hubEntry.tier}`,
+              distance_m: rNum
+            }
+          },
+          {
+            type: 'Feature',
+            geometry: { type: 'Point', coordinates: hubEntry.coords },
+            properties: {
+              feature_kind: 'hub',
+              label: hub,
+              category: hubEntry.tier,
+              distance_m: 0.0
+            }
+          }
+        ];
+        for (const p of hubEntry.pois) {
+          if (p[2] > rNum) continue;
+          const cat = a2.categories[p[3]] || 'amenity';
+          features.push({
+            type: 'Feature',
+            geometry: { type: 'Point', coordinates: [p[0], p[1]] },
+            properties: {
+              feature_kind: 'poi',
+              label: p[4] || cat,
+              category: cat,
+              distance_m: p[2]
+            }
+          });
+        }
+        const totalInRadius = selectedStats ? Number(selectedStats.amenities_in_radius) : (features.length - 2);
+        const diversity = selectedStats ? Number(selectedStats.category_diversity) : 0;
+        const avgWalk = (selectedStats && selectedStats.avg_walk_m !== null && selectedStats.avg_walk_m !== undefined) ? selectedStats.avg_walk_m : 0;
+        const region = snap.meta?.region || 'asia-southeast1';
+        const sql = (a2.sql_template || '').replaceAll('@hub_name', `'${hub}'`).replaceAll('@radius_m', String(rNum));
+        return {
+          act: 2,
+          title: `Act 2 · ${hub} (${rNum}m Walk-Cycle-Ride Catchment)`,
+          story_question: 'Which transit hubs have dense walking catchments vs. first/last-mile gaps?',
+          narrative: `BigQuery spatial join (ST_DWITHIN + ST_BUFFER) found ${totalInRadius.toLocaleString()} amenities across ${diversity} categories within ${rNum}m of ${hub} (avg walk ${avgWalk}m) in ${cmp.latency_ms} ms (map shows stratified sample up to 1,200m; counts exact).`,
+          metrics: [
+            { label: `Amenities <= ${rNum}m`, value: totalInRadius.toLocaleString() },
+            { label: 'Category Diversity', value: String(diversity) },
+            { label: 'Avg Walk Distance', value: `${avgWalk} m` },
+            { label: 'Bytes Scanned', value: `${((cmp.bytes_processed || 0) / 1024).toFixed(0)} KB` }
+          ],
+          geojson: { type: 'FeatureCollection', features },
+          table_rows: cmpRows,
+          sql,
+          bytes_processed: cmp.bytes_processed,
+          latency_ms: cmp.latency_ms,
+          region,
+          view_state: { longitude: hubEntry.coords[0], latitude: hubEntry.coords[1], zoom: 14.3 }
+        };
+      },
+      act3: async (zone, minK) => {
+        const snap = await loadSnapshot();
+        const a3 = snap.act3;
+        const k = Math.max(10, Number(minK) || 10);
+        const variant = a3.variants[zone] || a3.variants.ALL;
+        const features = [];
+        const zoneMap = new Map();
+        let totalPts = 0;
+        let peak = 0;
+        for (const cell of variant.cells) {
+          const density = Number(cell[2]);
+          if (density < k) continue;
+          totalPts += density;
+          if (density > peak) peak = density;
+          const zName = cell[1];
+          const prev = zoneMap.get(zName) || { corridor_zone: zName, active_s2_cells: 0, total_places_in_cells: 0, peak_cell_density: 0 };
+          prev.active_s2_cells += 1;
+          prev.total_places_in_cells += density;
+          if (density > prev.peak_cell_density) prev.peak_cell_density = density;
+          zoneMap.set(zName, prev);
+          features.push({
+            type: 'Feature',
+            geometry: { type: 'Polygon', coordinates: [cell[4]] },
+            properties: {
+              s2_cell_id: cell[0],
+              corridor_zone: zName,
+              poi_density: density,
+              category_diversity: cell[3]
+            }
+          });
+        }
+        const tableRows = Array.from(zoneMap.values()).sort((a, b) => b.total_places_in_cells - a.total_places_in_cells);
+        const region = snap.meta?.region || 'asia-southeast1';
+        const rawSql = (a3.sql_by_zone && a3.sql_by_zone[zone]) || '';
+        const sql = rawSql.replaceAll('@min_k', String(k)).replaceAll('@zone', `'${zone}'`);
+        return {
+          act: 3,
+          title: `Act 3 · Privacy-Safe S2 Density Grid (k >= ${k}, Zone: ${zone})`,
+          story_question: 'Where should planners prioritize feeder capacity without shipping raw coordinates?',
+          narrative: `Server-side S2 Level-13 aggregation compressed ${totalPts.toLocaleString()} points into ${features.length.toLocaleString()} minimum-count suppressed (k >= ${k}) synthetic cell polygons inside BigQuery (zero raw POI coordinates sent to the browser). Use the Zone filter to simulate agency Row-Level Security scoping.`,
+          metrics: [
+            { label: 'Governed S2 Cells', value: features.length.toLocaleString() },
+            { label: 'Points Aggregated', value: totalPts.toLocaleString() },
+            { label: 'Peak Cell Density', value: peak.toLocaleString() },
+            { label: 'Privacy Floor', value: `k >= ${k}` }
+          ],
+          geojson: { type: 'FeatureCollection', features },
+          table_rows: tableRows,
+          sql,
+          bytes_processed: variant.bytes_processed,
+          latency_ms: variant.latency_ms,
+          region,
+          view_state: { longitude: 103.8198, latitude: 1.3521, zoom: 11.2 }
+        };
+      },
+      act4: async (question) => {
+        const snap = await loadSnapshot();
+        const norm = question.trim().toLowerCase().replace(/\s+/g, ' ');
+        const hit = snap.act4 && snap.act4[norm];
+        if (!hit) {
+          return { snapshotMiss: true };
+        }
+        const capturedDate = (snap.meta?.captured_at || '').slice(0, 10) || 'static';
+        return {
+          ...hit,
+          narrative: `Pre-generated snapshot (${capturedDate}) · ${hit.narrative || ''}`
+        };
+      }
+    }
+  };
+
+  async function withFallback(liveFn, snapshotFn) {
+    if (activeMode === 'snapshot') return await snapshotFn();
+    try {
+      return await liveFn();
+    } catch (err) {
+      if (err instanceof LiveUnavailableError) {
+        activeMode = 'snapshot';
+        await loadSnapshot().catch(() => null);
+        setRegionPill('snapshot');
+        showStageNotice('Live session unavailable — switched to Interactive Snapshot (reload to retry live)');
+        return await snapshotFn();
+      }
+      throw err;
+    }
+  }
 
   function escapeHtml(val) {
     return String(val ?? '')
@@ -766,7 +1151,8 @@
       center: [103.8198, 1.3521],
       zoom: 11.1,
       pitch: 28,
-      bearing: 0
+      bearing: 0,
+      customAttribution: '© Overture Maps Foundation; includes © OpenStreetMap contributors (ODbL)'
     });
     map.addControl(new maplibregl.NavigationControl(), 'bottom-left');
     overlay = new deck.MapboxOverlay({ interleaved: false, layers: [] });
@@ -815,8 +1201,9 @@
 
     lastSql = data.sql || '';
     document.getElementById('sql-code').textContent = lastSql;
+    const telemetryPrefix = activeMode === 'snapshot' ? 'snapshot: ' : '';
     document.getElementById('xray-telemetry').textContent =
-      `${data.region || 'asia-southeast1'} · ${formatBytes(data.bytes_processed)} scanned · ${data.latency_ms} ms`;
+      `${telemetryPrefix}${data.region || 'asia-southeast1'} · ${formatBytes(data.bytes_processed)} scanned · ${data.latency_ms} ms`;
 
     renderTable(data.table_rows || []);
     renderMapLayers(data.geojson || { type: 'FeatureCollection', features: [] }, actType);
@@ -931,11 +1318,9 @@
 
   async function loadOverview() {
     try {
-      const res = await fetch('/api/overview');
-      const data = await res.json();
-      if (!res.ok) throw new Error(formatApiError(data, 'Overview load failed'));
+      const data = await withFallback(() => Data.live.overview(), () => Data.snapshot.overview());
       overviewCache = data;
-      document.getElementById('region-pill').textContent = `${data.region} · Live BigQuery`;
+      setRegionPill(activeMode, data.region);
 
       const byName = Object.fromEntries((data.tables || []).map(t => [t.table_name, t]));
       const roadsCnt = (byName.sg_roads_rail?.row_count || 0).toLocaleString();
@@ -949,8 +1334,12 @@
       document.getElementById('hero-places').textContent = placesCnt;
       document.getElementById('hero-hubs').textContent = hubsCnt;
 
+      const capturedDate = (snapshotCache?.meta?.captured_at || '').slice(0, 10);
+      const timingNote = activeMode === 'snapshot'
+        ? `Snapshot${capturedDate ? ` (${capturedDate})` : ''} · $0`
+        : `Queried in ${data.latency_ms} ms`;
       document.getElementById('ov-meta-summary').textContent =
-        `Dataset: ${data.dataset} (${data.region}) · ${data.bounding_box} · Queried in ${data.latency_ms} ms`;
+        `Dataset: ${data.dataset} (${data.region}) · ${data.bounding_box} · ${timingNote}`;
 
       const rows = data.tables || [];
       document.getElementById('ov-tables-inline').innerHTML =
@@ -976,53 +1365,50 @@
   }
 
   async function runAct1() {
-    setLoading(true, 'Querying Singapore road & rail backbone in BigQuery...');
+    clearAct4Note();
+    setLoading(true, activeMode === 'snapshot' ? 'Loading Singapore road & rail snapshot...' : 'Querying Singapore road & rail backbone in BigQuery...');
     try {
       const mode = document.getElementById('act1-mode').value;
-      const res = await fetch(`/api/act/1?mode=${encodeURIComponent(mode)}`);
-      const data = await res.json();
-      if (!res.ok) throw new Error(formatApiError(data, 'Act 1 failed'));
+      const data = await withFallback(() => Data.live.act1(mode), () => Data.snapshot.act1(mode));
       renderResult(data, 1);
     } catch (e) {
-      alert(e.message);
+      showStageNotice(e.message);
     } finally { setLoading(false); }
   }
 
   async function runAct2() {
+    clearAct4Note();
     if (act2Controller) act2Controller.abort();
     act2Controller = new AbortController();
     const signal = act2Controller.signal;
-    setLoading(true, 'Running ST_DWITHIN + ST_BUFFER catchment join in BigQuery...');
+    setLoading(true, activeMode === 'snapshot' ? 'Computing catchment from snapshot...' : 'Running ST_DWITHIN + ST_BUFFER catchment join in BigQuery...');
     try {
       const hub = document.getElementById('act2-hub').value || 'Jurong East MRT';
       const radius = document.getElementById('act2-radius').value || 500;
-      const res = await fetch(`/api/act/2?hub=${encodeURIComponent(hub)}&radius_m=${encodeURIComponent(radius)}`, { signal });
-      const data = await res.json();
-      if (!res.ok) throw new Error(formatApiError(data, 'Act 2 failed'));
+      const data = await withFallback(() => Data.live.act2(hub, radius, signal), () => Data.snapshot.act2(hub, radius));
       renderResult(data, 2);
     } catch (e) {
       if (e.name === 'AbortError') return;
-      alert(e.message);
+      showStageNotice(e.message);
     } finally {
       if (act2Controller && act2Controller.signal === signal) setLoading(false);
     }
   }
 
   async function runAct3() {
+    clearAct4Note();
     if (act3Controller) act3Controller.abort();
     act3Controller = new AbortController();
     const signal = act3Controller.signal;
-    setLoading(true, 'Computing privacy-safe S2 grid aggregation in BigQuery...');
+    setLoading(true, activeMode === 'snapshot' ? 'Filtering S2 privacy grid snapshot...' : 'Computing privacy-safe S2 grid aggregation in BigQuery...');
     try {
       const zone = document.getElementById('act3-zone').value;
       const minK = document.getElementById('act3-k').value;
-      const res = await fetch(`/api/act/3?zone=${encodeURIComponent(zone)}&min_k=${encodeURIComponent(minK)}`, { signal });
-      const data = await res.json();
-      if (!res.ok) throw new Error(formatApiError(data, 'Act 3 failed'));
+      const data = await withFallback(() => Data.live.act3(zone, minK, signal), () => Data.snapshot.act3(zone, minK));
       renderResult(data, 3);
     } catch (e) {
       if (e.name === 'AbortError') return;
-      alert(e.message);
+      showStageNotice(e.message);
     } finally {
       if (act3Controller && act3Controller.signal === signal) setLoading(false);
     }
@@ -1035,23 +1421,28 @@
   }
 
   async function runAct4() {
+    clearAct4Note();
     const q = document.getElementById('ask-input').value.trim();
     if (!q) {
       usePrompt('Show all 10 Singapore transit hubs with their 500m catchment rings ranked by amenities_within_500m');
       return;
     }
-    setLoading(true, 'Gemini synthesizing spatial SQL -> dry-run gate -> executing live BigQuery...');
+    setLoading(true, activeMode === 'snapshot' ? 'Checking pre-generated spatial agent snapshot...' : 'Gemini synthesizing spatial SQL -> dry-run gate -> executing live BigQuery...');
     try {
-      const res = await fetch('/api/ask', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ question: q })
-      });
-      const data = await res.json();
-      if (!res.ok) throw new Error(formatApiError(data, 'Agent query failed'));
+      const data = await withFallback(() => Data.live.act4(q), () => Data.snapshot.act4(q));
+      if (data && data.snapshotMiss) {
+        const msg = 'Free-form questions run in Live BigQuery + Gemini mode — try a preset prompt above or deploy live from GitHub.';
+        const noteEl = document.getElementById('act4-snapshot-note');
+        if (noteEl) {
+          noteEl.textContent = msg;
+          noteEl.classList.add('show');
+        }
+        showStageNotice(msg);
+        return;
+      }
       renderResult(data, 4);
     } catch (e) {
-      alert(e.message);
+      showStageNotice(e.message);
     } finally { setLoading(false); }
   }
 
@@ -1083,6 +1474,11 @@
     if (params.get('tab') === 'overview') {
       switchView('overview');
     }
+    await resolveMode();
+    if (activeMode === 'snapshot') {
+      await loadSnapshot().catch(err => showStageNotice(err.message));
+    }
+    setRegionPill(activeMode);
     await loadOverview();
     await runAct1();
   });

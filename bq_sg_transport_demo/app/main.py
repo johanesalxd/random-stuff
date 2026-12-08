@@ -258,9 +258,78 @@ class AskRequest(BaseModel):
     question: str = Field(..., min_length=3, max_length=500)
 
 
+def act2_sql() -> str:
+    return f"""
+    WITH target_hub AS (
+      SELECT hub_name, corridor_zone, hub_tier, geometry AS hub_geom
+      FROM {fq('sg_transit_hubs')}
+      WHERE hub_name = @hub_name
+      LIMIT 1
+    ),
+    ring AS (
+      SELECT
+        'catchment_ring' AS feature_kind,
+        hub_name AS label,
+        CONCAT(corridor_zone, ' · ', hub_tier) AS category,
+        CAST(@radius_m AS FLOAT64) AS distance_m,
+        ST_ASGEOJSON(ST_BUFFER(hub_geom, @radius_m)) AS geojson
+      FROM target_hub
+    ),
+    hub_pt AS (
+      SELECT
+        'hub' AS feature_kind,
+        hub_name AS label,
+        hub_tier AS category,
+        0.0 AS distance_m,
+        ST_ASGEOJSON(hub_geom) AS geojson
+      FROM target_hub
+    ),
+    nearby_pois AS (
+      SELECT
+        'poi' AS feature_kind,
+        p.place_name AS label,
+        p.basic_category AS category,
+        ROUND(ST_DISTANCE(p.geometry, h.hub_geom), 1) AS distance_m,
+        ST_ASGEOJSON(p.geometry) AS geojson
+      FROM {fq('sg_places')} p
+      CROSS JOIN target_hub h
+      WHERE ST_DWITHIN(p.geometry, h.hub_geom, @radius_m)
+      ORDER BY distance_m ASC
+      LIMIT 1200
+    )
+    SELECT * FROM ring
+    UNION ALL SELECT * FROM hub_pt
+    UNION ALL SELECT * FROM nearby_pois
+    """
+
+
+def act3_sql(zone_clause: str) -> str:
+    return f"""
+    SELECT
+      CAST(s2_cell_13 AS STRING) AS s2_cell_id,
+      ANY_VALUE(corridor_zone) AS corridor_zone,
+      COUNT(*) AS poi_density,
+      COUNT(DISTINCT basic_category) AS category_diversity,
+      ST_ASGEOJSON(ST_BUFFER(ST_GEOGPOINT(ROUND(AVG(ST_X(geometry)), 3), ROUND(AVG(ST_Y(geometry)), 3)), 520, 2)) AS geojson
+    FROM {fq('sg_places')}
+    {zone_clause}
+    GROUP BY s2_cell_13
+    HAVING COUNT(*) >= @min_k
+    ORDER BY poi_density DESC
+    """
+
+
 @app.get("/")
 def serve_index() -> FileResponse:
     return FileResponse(WEB_INDEX)
+
+
+@app.get("/snapshot/sg_snapshot.json")
+def serve_snapshot() -> FileResponse:
+    snapshot_path = BASE_DIR / "web" / "snapshot" / "sg_snapshot.json"
+    if not snapshot_path.is_file():
+        raise HTTPException(status_code=404, detail="Snapshot not found")
+    return FileResponse(snapshot_path, media_type="application/json")
 
 
 @app.get("/api/health")
@@ -416,48 +485,7 @@ def act_2_catchment(
 ) -> dict[str, Any]:
     """Act 2: First/Last-Mile Hub Walking Catchment (ST_BUFFER + ST_DWITHIN + ST_DISTANCE)."""
     check_act_rate_limit(request)
-    sql = f"""
-    WITH target_hub AS (
-      SELECT hub_name, corridor_zone, hub_tier, geometry AS hub_geom
-      FROM {fq('sg_transit_hubs')}
-      WHERE hub_name = @hub_name
-      LIMIT 1
-    ),
-    ring AS (
-      SELECT
-        'catchment_ring' AS feature_kind,
-        hub_name AS label,
-        CONCAT(corridor_zone, ' · ', hub_tier) AS category,
-        CAST(@radius_m AS FLOAT64) AS distance_m,
-        ST_ASGEOJSON(ST_BUFFER(hub_geom, @radius_m)) AS geojson
-      FROM target_hub
-    ),
-    hub_pt AS (
-      SELECT
-        'hub' AS feature_kind,
-        hub_name AS label,
-        hub_tier AS category,
-        0.0 AS distance_m,
-        ST_ASGEOJSON(hub_geom) AS geojson
-      FROM target_hub
-    ),
-    nearby_pois AS (
-      SELECT
-        'poi' AS feature_kind,
-        p.place_name AS label,
-        p.basic_category AS category,
-        ROUND(ST_DISTANCE(p.geometry, h.hub_geom), 1) AS distance_m,
-        ST_ASGEOJSON(p.geometry) AS geojson
-      FROM {fq('sg_places')} p
-      CROSS JOIN target_hub h
-      WHERE ST_DWITHIN(p.geometry, h.hub_geom, @radius_m)
-      ORDER BY distance_m ASC
-      LIMIT 1200
-    )
-    SELECT * FROM ring
-    UNION ALL SELECT * FROM hub_pt
-    UNION ALL SELECT * FROM nearby_pois
-    """
+    sql = act2_sql()
     params = [
         bigquery.ScalarQueryParameter("hub_name", "STRING", hub),
         bigquery.ScalarQueryParameter("radius_m", "INT64", radius_m),
@@ -526,19 +554,7 @@ def act_3_s2_heatmap(
     """Act 3: Island-Wide Privacy-Safe Server-Side S2 Density Grid (minimum-count suppression (k >= 10) + zone scoping)."""
     check_act_rate_limit(request)
     zone_clause = "" if zone == "ALL" else "WHERE corridor_zone = @zone"
-    sql = f"""
-    SELECT
-      CAST(s2_cell_13 AS STRING) AS s2_cell_id,
-      ANY_VALUE(corridor_zone) AS corridor_zone,
-      COUNT(*) AS poi_density,
-      COUNT(DISTINCT basic_category) AS category_diversity,
-      ST_ASGEOJSON(ST_BUFFER(ST_GEOGPOINT(ROUND(AVG(ST_X(geometry)), 3), ROUND(AVG(ST_Y(geometry)), 3)), 520, 2)) AS geojson
-    FROM {fq('sg_places')}
-    {zone_clause}
-    GROUP BY s2_cell_13
-    HAVING COUNT(*) >= @min_k
-    ORDER BY poi_density DESC
-    """
+    sql = act3_sql(zone_clause)
     params = [bigquery.ScalarQueryParameter("min_k", "INT64", min_k)]
     if zone != "ALL":
         params.append(bigquery.ScalarQueryParameter("zone", "STRING", zone))
@@ -600,6 +616,7 @@ Generate ONE valid, read-only GoogleSQL SELECT statement answering the user's qu
    - Columns: id (STRING), subtype ('road' | 'rail'), class ('motorway', 'trunk', 'primary', 'subway', 'rail', etc.), route_name (STRING), corridor_zone ('West'|'North'|'Central'|'East'), length_km (FLOAT64), geometry (GEOGRAPHY LineString)
 2. `{project}.{dataset}.sg_places`
    - Columns: id (STRING), place_name (STRING), basic_category (STRING), confidence (FLOAT64), corridor_zone ('West'|'North'|'Central'|'East'), s2_cell_13 (INT64), geometry (GEOGRAPHY Point)
+   - `sg_places.basic_category` uses lowercase snake_case Overture values (e.g., `'park'`, `'bus_station'`, `'train_station'`, `'subway_station'`, `'restaurant'`, `'cafe'`, `'school'`, `'supermarket'`); always match categories case-insensitively with `LOWER(basic_category) LIKE '%park%'` instead of exact capitalized strings.
 3. `{project}.{dataset}.sg_transit_hubs`
    - Columns: hub_name (STRING: 'Jurong East MRT', 'Tuas Link MRT', 'Woodlands MRT', 'Raffles Place MRT', 'Orchard MRT', 'Marina Bay MRT', 'HarbourFront MRT', 'Paya Lebar MRT', 'Tampines MRT', 'Expo MRT'), corridor_zone (STRING), hub_tier (STRING), geometry (GEOGRAPHY Point)
 4. `{project}.{dataset}.v_sg_s2_density_k10`

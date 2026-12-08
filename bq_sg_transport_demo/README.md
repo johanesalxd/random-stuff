@@ -95,6 +95,22 @@ gcloud run services proxy bq-sg-transport-demo --project=example-project-id --re
 ./scripts/teardown.sh --project example-project-id --yes
 ```
 
+## Two-Surface Hosting (GitHub Pages Snapshot + Live Cloud Run)
+
+A single `web/index.html` powers both surfaces automatically with no mode-toggle UI:
+
+1. **Zero-Auth GitHub Pages Snapshot (`.../bq_sg_transport_demo/web/`):** On static hosts like `*.github.io` or `?mode=snapshot`, it makes zero `/api/*` requests and loads `web/snapshot/sg_snapshot.json` directly (`Interactive Snapshot · $0` pill); on other hosts it probes `/api/health` once and falls back to snapshot if unavailable. For local static testing, run `python3 -m http.server 8000 -d web` and open `http://localhost:8000`. Acts 1–3 remain fully interactive (mode filters, hub/radius sliders, S2 zone/k-threshold controls), and Act 4 replays the four preset prompts (free-form questions note that live BigQuery + Gemini mode is required).
+2. **Live IAP Cloud Run (with `?mode=snapshot` Fallback):** When `/api/health` returns `ok` with a configured project, the frontend queries BigQuery and Vertex AI Gemini live (`Live · asia-southeast1`). Append `?mode=snapshot` as an emergency fallback to force snapshot mode, or let the client fall back automatically on `401`/`403`/non-JSON IAP redirects.
+
+To refresh and validate the static snapshot against a provisioned project (`--validate` checks `GCP_PROJECT_ID` from `.env`, environment, or `--project` to prevent project-ID leaks):
+
+```bash
+uv run python scripts/export_canned_snapshot.py --out web/snapshot/sg_snapshot.json
+/usr/bin/python3 -IB scripts/export_canned_snapshot.py --validate web/snapshot/sg_snapshot.json
+```
+
+> **Optional External Load Balancer (Customer-Owned Orgs):** For custom corporate domains or centralized Cloud Armor WAF policies in customer-owned GCP organizations, place a Global External Application Load Balancer in front of the Cloud Run serverless NEG with IAP enabled at the backend service (no code changes required; keep `X-Forwarded-For` rightmost-IP handling aligned with your proxy hops).
+
 ## Data Attribution & Licensing
 
 - **Overture Maps Foundation:** Underlying road, rail, and place geometries are sourced from `bigquery-public-data.overture_maps` (Overture Maps Foundation). Overture Places and Transportation themes incorporate OpenStreetMap data licensed under the **Open Database License (ODbL)** alongside Overture-curated data; retain appropriate Overture Maps / OpenStreetMap (`© OpenStreetMap contributors`) attribution when redistributing derived outputs.
