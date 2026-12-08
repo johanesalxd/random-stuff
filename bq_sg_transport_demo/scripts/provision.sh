@@ -1,5 +1,6 @@
 #!/usr/bin/env bash
 set -euo pipefail
+cd "$(dirname "$0")/.."
 
 # Provision Singapore Urban Mobility & Geospatial Demo (Overture Maps -> BigQuery asia-southeast1)
 # Usage:
@@ -45,12 +46,31 @@ echo "==> Buckets: bronze=gs://${BRONZE_SG_BUCKET} (${REGION}), temp_export=gs:/
 
 # 1. Create regional Bronze GCS bucket (asia-southeast1) + temporary US export bucket (for Overture Maps US -> SG copy)
 if [[ "$DRY_RUN" -eq 1 ]]; then
-  echo "[DRY-RUN] Create gs://${STAGE_US_BUCKET} (US) and gs://${BRONZE_SG_BUCKET} (${REGION}) if missing"
+  echo "[DRY-RUN] Verify projectNumber ownership if gs://${STAGE_US_BUCKET} / gs://${BRONZE_SG_BUCKET} exist, else create in ${PROJECT_ID}"
 else
-  gcloud storage buckets describe "gs://${STAGE_US_BUCKET}" --project="${PROJECT_ID}" >/dev/null 2>&1 || \
-    gcloud storage buckets create "gs://${STAGE_US_BUCKET}" --project="${PROJECT_ID}" --location=US --uniform-bucket-level-access --quiet
-  gcloud storage buckets describe "gs://${BRONZE_SG_BUCKET}" --project="${PROJECT_ID}" >/dev/null 2>&1 || \
-    gcloud storage buckets create "gs://${BRONZE_SG_BUCKET}" --project="${PROJECT_ID}" --location="${REGION}" --uniform-bucket-level-access --quiet
+  PROJECT_NUMBER="$(gcloud projects describe "${PROJECT_ID}" --format='value(projectNumber)' | tail -n 1 | tr -d '[:space:]')"
+  if [[ -z "$PROJECT_NUMBER" ]]; then
+    echo "Error: Unable to resolve projectNumber for project '${PROJECT_ID}'." >&2
+    exit 1
+  fi
+
+  ensure_owned_bucket() {
+    local bucket="$1"
+    local location="$2"
+    if gcloud storage buckets describe "gs://${bucket}" --format='value(projectNumber)' >/dev/null 2>&1; then
+      local bucket_proj_num
+      bucket_proj_num="$(gcloud storage buckets describe "gs://${bucket}" --format='value(projectNumber)' | tail -n 1 | tr -d '[:space:]')"
+      if [[ "$bucket_proj_num" != "$PROJECT_NUMBER" ]]; then
+        echo "Error: Bucket gs://${bucket} is owned by projectNumber ${bucket_proj_num}, not ${PROJECT_ID} (${PROJECT_NUMBER}). Aborting." >&2
+        exit 1
+      fi
+    else
+      gcloud storage buckets create "gs://${bucket}" --project="${PROJECT_ID}" --location="${location}" --uniform-bucket-level-access --quiet
+    fi
+  }
+
+  ensure_owned_bucket "${STAGE_US_BUCKET}" "US"
+  ensure_owned_bucket "${BRONZE_SG_BUCKET}" "${REGION}"
 fi
 
 # 2. Export curated Singapore slice from public Overture Maps (US) to Parquet in US staging bucket
@@ -182,7 +202,7 @@ WHERE geojson IS NOT NULL;
 CREATE OR REPLACE TABLE \`${PROJECT_ID}.${DATASET}.sg_transit_hubs\` (
   hub_name STRING OPTIONS(description='Major Singapore MRT / multimodal transit hub name'),
   corridor_zone STRING OPTIONS(description='Geographic planning zone: West, North, Central, or East'),
-  hub_tier STRING OPTIONS(description='Urban planning role: Regional Centre, Industrial Gateway, Aviation Hub, or CBD Core'),
+  hub_tier STRING OPTIONS(description='Urban planning role: Regional Centre, Industrial Gateway, Maritime Gateway, Business Park Hub, or CBD Core'),
   geometry GEOGRAPHY OPTIONS(description='WGS84 Point location of the transit hub')
 )
 CLUSTER BY geometry
@@ -203,18 +223,18 @@ FROM UNNEST([
   STRUCT('Expo MRT', 'East', 'Business Park Hub', 103.9615, 1.3354)
 ]);
 
--- Privacy-safe S2 grid density view (k >= 10 threshold; raw coordinates never leave BigQuery)
+-- Privacy-safe S2 grid density view (minimum-count suppression k >= 10; zero raw POI coordinates)
 CREATE OR REPLACE VIEW \`${PROJECT_ID}.${DATASET}.v_sg_s2_density_k10\`
 OPTIONS (
-  description = 'Privacy-safe server-side S2 Level-13 amenity density cells across Singapore (minimum k >= 10 threshold enforced).'
+  description = 'Privacy-safe server-side S2 Level-13 amenity density cells across Singapore (minimum-count suppression k >= 10 enforced with synthetic cell polygons).'
 ) AS
 SELECT
   s2_cell_13,
   ANY_VALUE(corridor_zone) AS corridor_zone,
   COUNT(*) AS poi_density,
   COUNT(DISTINCT basic_category) AS category_diversity,
-  ST_CONVEXHULL(ST_UNION_AGG(geometry)) AS cell_hull,
-  ST_CENTROID(ST_UNION_AGG(geometry)) AS cell_centroid
+  ST_BUFFER(ST_GEOGPOINT(ROUND(AVG(ST_X(geometry)), 3), ROUND(AVG(ST_Y(geometry)), 3)), 520, 2) AS cell_hull,
+  ST_GEOGPOINT(ROUND(AVG(ST_X(geometry)), 3), ROUND(AVG(ST_Y(geometry)), 3)) AS cell_centroid
 FROM \`${PROJECT_ID}.${DATASET}.sg_places\`
 GROUP BY s2_cell_13
 HAVING COUNT(*) >= 10;

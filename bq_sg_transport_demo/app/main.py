@@ -2,11 +2,13 @@
 
 from __future__ import annotations
 
-from collections import defaultdict, deque
+from collections import deque
 import json
+import logging
 import os
 import pathlib
 import re
+import threading
 import time
 from typing import Any
 
@@ -14,11 +16,14 @@ from dotenv import load_dotenv
 from fastapi import FastAPI, HTTPException, Query, Request
 from fastapi.responses import FileResponse
 from google import genai
+from google.api_core.exceptions import GoogleAPIError
 from google.cloud import bigquery
 from google.genai import types
 from pydantic import BaseModel, Field
 
 load_dotenv()
+
+logger = logging.getLogger(__name__)
 
 PROJECT_ID = os.getenv("GCP_PROJECT_ID", "").strip()
 DATASET = os.getenv("BQ_DATASET", "sg_transport_demo").strip()
@@ -26,6 +31,7 @@ BQ_REGION = os.getenv("BQ_REGION", "asia-southeast1").strip()
 VERTEX_LOCATION = os.getenv("VERTEX_LOCATION", "global").strip()
 GEMINI_MODEL = os.getenv("GEMINI_MODEL", "gemini-2.5-flash").strip()
 MAX_BYTES_BILLED = int(os.getenv("MAX_BYTES_BILLED", str(100 * 1024 * 1024)))
+MAX_AGENT_DRY_RUN_BYTES = int(os.getenv("MAX_AGENT_DRY_RUN_BYTES", str(MAX_BYTES_BILLED)))
 
 BASE_DIR = pathlib.Path(__file__).resolve().parent.parent
 WEB_INDEX = BASE_DIR / "web" / "index.html"
@@ -37,21 +43,62 @@ app = FastAPI(
 
 _bq_client: bigquery.Client | None = None
 _genai_client: genai.Client | None = None
-_ask_hits: dict[str, deque[float]] = defaultdict(deque)
+_rate_limit_lock = threading.Lock()
+_ask_hits: dict[str, deque[float]] = {}
+_act_hits: dict[str, deque[float]] = {}
 ASK_RATE_LIMIT_PER_MIN = int(os.getenv("ASK_RATE_LIMIT_PER_MIN", "30"))
+ACT_RATE_LIMIT_PER_MIN = int(os.getenv("ACT_RATE_LIMIT_PER_MIN", "120"))
+RATE_LIMIT_MAX_KEYS = 2048
+
+
+def get_client_ip(request: Request) -> str:
+    xff = (request.headers.get("x-forwarded-for") or "").strip()
+    if xff:
+        rightmost = xff.split(",")[-1].strip()
+        if rightmost:
+            return rightmost
+    return request.client.host if request.client else "unknown"
+
+
+def check_rate_limit(
+    hits: dict[str, deque[float]],
+    client_ip: str,
+    limit: int,
+    endpoint_label: str,
+) -> None:
+    now = time.monotonic()
+    with _rate_limit_lock:
+        stale_keys = []
+        for ip, q in hits.items():
+            while q and now - q[0] > 60.0:
+                q.popleft()
+            if not q:
+                stale_keys.append(ip)
+        for ip in stale_keys:
+            del hits[ip]
+
+        q = hits.get(client_ip)
+        if q is not None and len(q) >= limit:
+            raise HTTPException(
+                status_code=429,
+                detail=f"Rate limit exceeded for {endpoint_label}. Please wait a minute and retry.",
+            )
+
+        if q is None:
+            while len(hits) >= RATE_LIMIT_MAX_KEYS:
+                oldest_ip = next(iter(hits))
+                del hits[oldest_ip]
+            q = deque()
+            hits[client_ip] = q
+        q.append(now)
 
 
 def check_ask_rate_limit(client_ip: str) -> None:
-    now = time.monotonic()
-    q = _ask_hits[client_ip]
-    while q and now - q[0] > 60.0:
-        q.popleft()
-    if len(q) >= ASK_RATE_LIMIT_PER_MIN:
-        raise HTTPException(
-            status_code=429,
-            detail="Rate limit exceeded for /api/ask. Please wait a minute and retry.",
-        )
-    q.append(now)
+    check_rate_limit(_ask_hits, client_ip, ASK_RATE_LIMIT_PER_MIN, "/api/ask")
+
+
+def check_act_rate_limit(request: Request) -> None:
+    check_rate_limit(_act_hits, get_client_ip(request), ACT_RATE_LIMIT_PER_MIN, "/api/act")
 
 
 def get_bq() -> bigquery.Client:
@@ -86,15 +133,53 @@ def fq(table: str) -> str:
 def run_bq_query(
     sql: str,
     params: list[bigquery.ScalarQueryParameter] | None = None,
+    *,
+    max_bytes: int | None = None,
+    job_timeout_ms: int | None = None,
+    max_results: int | None = None,
+    result_timeout: float | None = None,
 ) -> tuple[list[dict[str, Any]], int, int]:
     client = get_bq()
     job_config = bigquery.QueryJobConfig(
-        maximum_bytes_billed=MAX_BYTES_BILLED,
+        maximum_bytes_billed=max_bytes if max_bytes is not None else MAX_BYTES_BILLED,
         query_parameters=params or [],
+        job_timeout_ms=job_timeout_ms,
     )
     t0 = time.perf_counter()
-    job = client.query(sql, job_config=job_config, location=BQ_REGION)
-    rows = [dict(row.items()) for row in job.result()]
+    job = None
+    try:
+        job = client.query(sql, job_config=job_config, location=BQ_REGION)
+        result_kwargs: dict[str, Any] = {}
+        if max_results is not None:
+            result_kwargs["max_results"] = max_results
+        if result_timeout is not None:
+            result_kwargs["timeout"] = result_timeout
+        rows = [dict(row.items()) for row in job.result(**result_kwargs)]
+    except TimeoutError as exc:
+        if job is not None:
+            try:
+                job.cancel()
+            except Exception:
+                logger.exception("Failed to cancel timed-out BigQuery job")
+        logger.exception("BigQuery query timed out")
+        raise HTTPException(
+            status_code=504,
+            detail="BigQuery query timed out before completing.",
+        ) from exc
+    except GoogleAPIError as exc:
+        logger.exception("BigQuery query execution failed")
+        raise HTTPException(
+            status_code=502,
+            detail="BigQuery query failed. Please retry.",
+        ) from exc
+    except HTTPException:
+        raise
+    except Exception as exc:
+        logger.exception("Unexpected error during BigQuery query")
+        raise HTTPException(
+            status_code=502,
+            detail="BigQuery query failed due to an unexpected backend error.",
+        ) from exc
     elapsed_ms = int((time.perf_counter() - t0) * 1000)
     bytes_processed = int(job.total_bytes_processed or 0)
     return rows, bytes_processed, elapsed_ms
@@ -139,15 +224,32 @@ def validate_agent_sql(sql: str) -> str:
         if not ref.startswith(allowed_prefix):
             raise ValueError(f"Disallowed table reference outside demo dataset: {ref}")
 
-    # Mandatory BigQuery dry-run cost and syntax gate
+    # Mandatory BigQuery dry-run statement, referenced_tables, cost, and syntax gate
     client = get_bq()
     dry_cfg = bigquery.QueryJobConfig(dry_run=True, use_query_cache=False)
-    dry_job = client.query(cleaned, job_config=dry_cfg, location=BQ_REGION)
+    try:
+        dry_job = client.query(cleaned, job_config=dry_cfg, location=BQ_REGION)
+    except GoogleAPIError as exc:
+        logger.exception("BigQuery dry-run validation failed")
+        raise ValueError("BigQuery dry-run validation rejected the generated SQL.") from exc
+
+    if (dry_job.statement_type or "").upper() != "SELECT":
+        raise ValueError("Only SELECT statements are permitted.")
+
+    ref_tables = list(dry_job.referenced_tables or [])
+    if not ref_tables:
+        raise ValueError("Query must reference at least one table in the demo dataset.")
+    for t in ref_tables:
+        if (t.project, t.dataset_id) != (PROJECT_ID, DATASET):
+            raise ValueError(
+                f"Disallowed table reference outside demo dataset: {t.project}.{t.dataset_id}.{t.table_id}"
+            )
+
     est_bytes = int(dry_job.total_bytes_processed or 0)
-    if est_bytes > MAX_BYTES_BILLED:
+    if est_bytes > MAX_AGENT_DRY_RUN_BYTES:
         raise ValueError(
             f"Query scan ({est_bytes / (1024*1024):.1f} MB) exceeds safety cap "
-            f"({MAX_BYTES_BILLED / (1024*1024):.0f} MB)."
+            f"({MAX_AGENT_DRY_RUN_BYTES / (1024*1024):.0f} MB)."
         )
     return cleaned
 
@@ -173,8 +275,9 @@ def health() -> dict[str, Any]:
 
 
 @app.get("/api/overview")
-def get_overview() -> dict[str, Any]:
+def get_overview(request: Request) -> dict[str, Any]:
     """Return live BigQuery dataset inventory, clustering metadata, and provenance."""
+    check_act_rate_limit(request)
     sql = f"""
     WITH clustered AS (
       SELECT
@@ -236,9 +339,11 @@ def get_overview() -> dict[str, Any]:
 
 @app.get("/api/act/1")
 def act_1_backbone(
+    request: Request,
     mode: str = Query("all", pattern="^(all|road|rail)$"),
 ) -> dict[str, Any]:
     """Act 1: Map the Singapore Walk-Cycle-Ride expressway & rail backbone."""
+    check_act_rate_limit(request)
     mode_filter = ""
     if mode == "road":
         mode_filter = "AND subtype = 'road'"
@@ -305,10 +410,12 @@ def act_1_backbone(
 
 @app.get("/api/act/2")
 def act_2_catchment(
+    request: Request,
     hub: str = Query("Jurong East MRT"),
     radius_m: int = Query(500, ge=200, le=1500),
 ) -> dict[str, Any]:
     """Act 2: First/Last-Mile Hub Walking Catchment (ST_BUFFER + ST_DWITHIN + ST_DISTANCE)."""
+    check_act_rate_limit(request)
     sql = f"""
     WITH target_hub AS (
       SELECT hub_name, corridor_zone, hub_tier, geometry AS hub_geom
@@ -412,10 +519,12 @@ def act_2_catchment(
 
 @app.get("/api/act/3")
 def act_3_s2_heatmap(
+    request: Request,
     zone: str = Query("ALL", pattern="^(ALL|West|North|Central|East)$"),
-    min_k: int = Query(10, ge=5, le=100),
+    min_k: int = Query(default=10, ge=10, le=500),
 ) -> dict[str, Any]:
-    """Act 3: Island-Wide Privacy-Safe Server-Side S2 Density Grid (k-anonymity threshold + zone scoping)."""
+    """Act 3: Island-Wide Privacy-Safe Server-Side S2 Density Grid (minimum-count suppression (k >= 10) + zone scoping)."""
+    check_act_rate_limit(request)
     zone_clause = "" if zone == "ALL" else "WHERE corridor_zone = @zone"
     sql = f"""
     SELECT
@@ -423,7 +532,7 @@ def act_3_s2_heatmap(
       ANY_VALUE(corridor_zone) AS corridor_zone,
       COUNT(*) AS poi_density,
       COUNT(DISTINCT basic_category) AS category_diversity,
-      ST_ASGEOJSON(ST_CONVEXHULL(ST_UNION_AGG(geometry))) AS geojson
+      ST_ASGEOJSON(ST_BUFFER(ST_GEOGPOINT(ROUND(AVG(ST_X(geometry)), 3), ROUND(AVG(ST_Y(geometry)), 3)), 520, 2)) AS geojson
     FROM {fq('sg_places')}
     {zone_clause}
     GROUP BY s2_cell_13
@@ -465,7 +574,7 @@ def act_3_s2_heatmap(
         "story_question": "Where should planners prioritize feeder capacity without shipping raw coordinates?",
         "narrative": (
             f"Server-side S2 Level-13 aggregation compressed {total_pts:,} points into {len(rows):,} "
-            f"k>={min_k} polygon cells inside BigQuery (zero raw coordinates sent to the browser). "
+            f"minimum-count suppressed (k >= {min_k}) synthetic cell polygons inside BigQuery (zero raw POI coordinates sent to the browser). "
             f"Use the Zone filter to simulate agency Row-Level Security scoping."
         ),
         "metrics": [
@@ -513,10 +622,7 @@ STRICT RULES:
 @app.post("/api/ask")
 def act_4_ask_agent(req: AskRequest, request: Request) -> dict[str, Any]:
     """Act 4: Natural-Language Spatial Agent -> Validated BigQuery SQL -> Live Map."""
-    client_ip = (request.headers.get("x-forwarded-for") or "").split(",")[0].strip() or (
-        request.client.host if request.client else "unknown"
-    )
-    check_ask_rate_limit(client_ip)
+    check_ask_rate_limit(get_client_ip(request))
     client = get_genai()
     system_instruction = AGENT_SCHEMA_PROMPT.format(project=PROJECT_ID, dataset=DATASET)
 
@@ -532,7 +638,11 @@ def act_4_ask_agent(req: AskRequest, request: Request) -> dict[str, Any]:
             ),
         )
     except Exception as exc:
-        raise HTTPException(status_code=502, detail=f"Gemini generation error: {exc}") from exc
+        logger.exception("Gemini SQL generation failed")
+        raise HTTPException(
+            status_code=502,
+            detail="Spatial AI agent failed to generate a query. Please retry.",
+        ) from exc
 
     llm_ms = int((time.perf_counter() - t0) * 1000)
     raw_text = (resp.text or "").strip()
@@ -542,17 +652,33 @@ def act_4_ask_agent(req: AskRequest, request: Request) -> dict[str, Any]:
         headline = str(parsed.get("headline") or "Spatial Agent Query Result")
         explanation = str(parsed.get("explanation") or "")
     except Exception as exc:
-        raise HTTPException(status_code=502, detail=f"Invalid agent JSON response: {raw_text[:200]}") from exc
+        logger.exception("Invalid JSON returned by Gemini agent")
+        raise HTTPException(
+            status_code=502,
+            detail="Spatial AI agent returned an invalid response format. Please retry.",
+        ) from exc
 
     try:
         safe_sql = validate_agent_sql(raw_sql)
-    except Exception as exc:
+    except ValueError as exc:
         raise HTTPException(
             status_code=400,
             detail=f"SQL safety/dry-run validation failed: {exc}",
         ) from exc
+    except Exception as exc:
+        logger.exception("Unexpected error validating agent SQL")
+        raise HTTPException(
+            status_code=400,
+            detail="SQL safety/dry-run validation failed.",
+        ) from exc
 
-    rows, bytes_proc, bq_ms = run_bq_query(safe_sql)
+    rows, bytes_proc, bq_ms = run_bq_query(
+        safe_sql,
+        max_bytes=MAX_AGENT_DRY_RUN_BYTES,
+        job_timeout_ms=15000,
+        max_results=500,
+        result_timeout=20.0,
+    )
     geojson = rows_to_geojson(rows, geom_key="geojson")
     table_preview = [
         {k: v for k, v in r.items() if k != "geojson"}

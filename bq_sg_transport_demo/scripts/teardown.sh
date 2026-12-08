@@ -1,5 +1,6 @@
 #!/usr/bin/env bash
 set -euo pipefail
+cd "$(dirname "$0")/.."
 
 # Teardown Singapore Urban Mobility & Geospatial Demo (1:1 cleanup with provision.sh & deploy_cloud_run.sh)
 # Usage:
@@ -84,13 +85,24 @@ else
   echo "BigQuery dataset ${PROJECT_ID}:${DATASET} already absent."
 fi
 
-# 2. Delete Bronze and any leftover US staging GCS buckets (ignore Not found only)
+# 2. Delete Bronze and any leftover US staging GCS buckets (verify projectNumber ownership first; fail closed)
+PROJECT_NUMBER="$(gcloud projects describe "${PROJECT_ID}" --format='value(projectNumber)' | tail -n 1 | tr -d '[:space:]')"
+if [[ -z "$PROJECT_NUMBER" ]]; then
+  echo "Error: Unable to resolve projectNumber for project '${PROJECT_ID}'." >&2
+  exit 1
+fi
+
 for b in "${BRONZE_SG_BUCKET}" "${STAGE_US_BUCKET}"; do
-  if gcloud storage buckets describe "gs://${b}" --project="${PROJECT_ID}" >/dev/null 2>&1; then
+  if gcloud storage buckets describe "gs://${b}" --format='value(projectNumber)' >/dev/null 2>&1; then
+    BUCKET_PROJECT_NUMBER="$(gcloud storage buckets describe "gs://${b}" --format='value(projectNumber)' | tail -n 1 | tr -d '[:space:]')"
+    if [[ "$BUCKET_PROJECT_NUMBER" != "$PROJECT_NUMBER" ]]; then
+      echo "Error: Bucket gs://${b} is owned by projectNumber ${BUCKET_PROJECT_NUMBER}, not ${PROJECT_ID} (${PROJECT_NUMBER}). Refusing to delete." >&2
+      exit 1
+    fi
     gcloud storage rm -r "gs://${b}" --quiet
     echo "Deleted GCS bucket gs://${b}"
   else
-    echo "GCS bucket gs://${b} already absent."
+    echo "GCS bucket gs://${b} already absent (or inaccessible)."
   fi
 done
 

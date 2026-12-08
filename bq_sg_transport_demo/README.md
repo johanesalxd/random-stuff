@@ -14,7 +14,7 @@ All data is sourced from the public **Overture Maps Foundation** BigQuery datase
 | `sg_roads_rail` | Table | `geometry` | Singapore expressways (`motorway`, `trunk`), primary arterials, and rail corridors with precomputed geodesic `length_km` (`ST_LENGTH`). |
 | `sg_places` | Table | `geometry` | Singapore points of interest and daily-living amenities with precomputed `s2_cell_13` (`S2_CELLIDFROMPOINT`) for privacy-safe grid rollups. |
 | `sg_transit_hubs` | Table | `geometry` | 10 major Singapore MRT and multimodal hubs (Jurong East, Tuas Link, Woodlands, Raffles Place, Orchard, Marina Bay, HarbourFront, Paya Lebar, Tampines, Expo). |
-| `v_sg_s2_density_k10` | View | Virtual | Server-side S2 Level-13 (~1.27 km²) density cells enforcing a `k >= 10` privacy floor so raw coordinates never leave BigQuery. |
+| `v_sg_s2_density_k10` | View | Virtual | Server-side S2 Level-13 (~1.27 km²) density cells enforcing minimum-count suppression (`k >= 10`) with synthetic cell polygons (zero raw POI coordinates). |
 | `v_sg_hub_catchment_500m` | View | Virtual | Pre-joined 500m Walk-Cycle-Ride catchment KPIs (`ST_DWITHIN`, `ST_BUFFER`, `ST_DISTANCE`) across all 10 hubs. |
 
 ## Two-Tab Web Experience
@@ -26,12 +26,17 @@ All data is sourced from the public **Overture Maps Foundation** BigQuery datase
 
 1. **Act 1 — Transport Backbone (`ST_LENGTH`):** Inspect Singapore's expressway and rail spine queried live from `CLUSTER BY geometry` tables.
 2. **Act 2 — First/Last-Mile Hub Catchment (`ST_DWITHIN`, `ST_BUFFER`, `ST_DISTANCE`):** Interactively explore 250m–1,200m walking catchments around any of the 10 Singapore hubs and compare amenity diversity vs. underserved corridors.
-3. **Act 3 — Privacy-Safe S2 Density Heatmap (`S2_CELLIDFROMPOINT`):** Aggregate raw points server-side into k-thresholded S2 cells with a zone scope selector (simulating agency Row-Level Security) rendered as 3D `deck.gl` polygons.
-4. **Act 4 — Ask the Transport Map (Gemini + Fail-Closed SQL Gate):** Ask plain-English mobility questions; Gemini generates read-only spatial SQL validated via strict single-`SELECT` dataset allowlist + BigQuery `dry_run` (`<= 100 MB`), executes live, and plots returned GeoJSON features onto the map.
+3. **Act 3 — Privacy-Safe S2 Density Heatmap (`S2_CELLIDFROMPOINT`):** Aggregate points server-side into minimum-count suppressed (`k >= 10`) synthetic S2 cell polygons (zero raw POI coordinates) with a zone scope selector (simulating agency Row-Level Security) rendered as 3D `deck.gl` polygons.
+4. **Act 4 — Ask the Transport Map (Gemini + Fail-Closed SQL Gate):** Ask plain-English mobility questions; Gemini generates read-only spatial SQL validated via pre-flight single-`SELECT` checks, an authoritative BigQuery `dry_run` gate (`statement_type == "SELECT"`, every `referenced_tables` entry inside the demo dataset, `<= 100 MB` scan cap), 15s job timeout, and 500-row cap, then executes live and plots returned GeoJSON features onto the map.
 
 Every act includes a collapsible **Live SQL & Telemetry X-Ray** drawer showing exact BigQuery SQL, bytes scanned, latency, and a **Copy SQL** button to paste directly into **BigQuery Studio** or **BigQuery Geo Viz**.
 
 ## Quick Start
+
+### Prerequisites & Cost Guardrails
+
+- **Required Google Cloud APIs:** Enable `bigquery.googleapis.com`, `storage.googleapis.com`, `aiplatform.googleapis.com`, `run.googleapis.com`, and `cloudbuild.googleapis.com` in your target project.
+- **Cost Controls:** `provision.sh` exports only the Singapore bounding box (`103.60°E–104.05°E`, `1.22°N–1.48°N`) once. The FastAPI backend enforces `MAX_BYTES_BILLED` (`100 MB` default), a `15s` BigQuery query timeout and `500`-row cap on `/api/ask`, per-IP sliding-window rate limits (`30 req/min` on `/api/ask`, `120 req/min` on `/api/overview` & `/api/act/*`), and Cloud Run `--max-instances 3` (Vertex AI Gemini usage is billed per token).
 
 ### 1. Provision Singapore Dataset (`asia-southeast1`)
 
@@ -54,16 +59,29 @@ uv run uvicorn app.main:app --reload --port 8080
 
 Open `http://localhost:8080` in your browser.
 
-### 3. Optional Cloud Run Deployment (Least-Privilege SA)
+> **Local Least-Privilege Tip:** To test locally with the same dataset-scoped permissions as Cloud Run instead of broad personal credentials, impersonate the runtime service account via `gcloud auth application-default login --impersonate-service-account=sg-transport-demo-runner@example-project-id.iam.gserviceaccount.com`.
+
+### 3. Optional Cloud Run Deployment (Private by Default, Least-Privilege SA)
+
+`deploy_cloud_run.sh` deploys **private (IAM-authenticated) by default** (`--no-allow-unauthenticated`). You can enable Direct Cloud Run IAP (`--iap`) or explicitly opt into public access (`--public` / `--allow-unauthenticated`).
 
 ```bash
 # Preview Cloud Run deployment plan
 ./scripts/deploy_cloud_run.sh --project example-project-id --dry-run
 
-# First-time deploy (provisions dataset-scoped runtime SA + Cloud Run service)
+# First-time private deploy (provisions dataset-scoped runtime SA + IAM-protected Cloud Run service)
 ./scripts/deploy_cloud_run.sh --project example-project-id --region asia-southeast1
 
-# Routine code-only redeploy (preserves live SA, env vars, and IAM)
+# Connect to the private service locally
+gcloud run services proxy bq-sg-transport-demo --project=example-project-id --region=asia-southeast1
+
+# Optional: enable Direct Cloud Run IAP (grant roles/iap.httpsResourceAccessor to authorized users)
+./scripts/deploy_cloud_run.sh --project example-project-id --region asia-southeast1 --iap
+
+# Optional: explicit public opt-in (demo / sandbox environments only)
+./scripts/deploy_cloud_run.sh --project example-project-id --region asia-southeast1 --public
+
+# Routine code-only redeploy (requires existing service; preserves live SA, env vars, and IAM)
 ./scripts/deploy_cloud_run.sh --project example-project-id --region asia-southeast1 --app-only
 ```
 
@@ -73,6 +91,12 @@ Open `http://localhost:8080` in your browser.
 # Preview resources to delete
 ./scripts/teardown.sh --project example-project-id --dry-run
 
-# Delete BigQuery dataset and regional Bronze GCS bucket
+# Delete BigQuery dataset, regional Bronze GCS bucket, Cloud Run service, and runtime SA
 ./scripts/teardown.sh --project example-project-id --yes
 ```
+
+## Data Attribution & Licensing
+
+- **Overture Maps Foundation:** Underlying road, rail, and place geometries are sourced from `bigquery-public-data.overture_maps` (Overture Maps Foundation). Overture Places and Transportation themes incorporate OpenStreetMap data licensed under the **Open Database License (ODbL)** alongside Overture-curated data; retain appropriate Overture Maps / OpenStreetMap (`© OpenStreetMap contributors`) attribution when redistributing derived outputs.
+- **Basemap Tiles:** Interactive vector basemap tiles are rendered client-side via MapLibre GL + deck.gl (`Carto Positron` style by default).
+- **Demo Security & Privacy Scope Notes:** In-memory rate limits (`30 req/min` on `/api/ask`, `120 req/min` on `/api/act/*`) apply per Cloud Run instance (up to `3x` at `--max-instances 3`) and assume direct Cloud Run ingress (`X-Forwarded-For` rightmost entry; adjust behind a custom HTTP(S) load balancer). Act 3's `k >= 10` minimum-count suppression with synthetic rounded-centroid polygons prevents raw point coordinates from leaving BigQuery, though it is a threshold filter rather than formal differential privacy against cross-filter differencing.

@@ -382,7 +382,7 @@
         </div>
       </div>
 
-      <!-- 5-Layer Architecture Diagram (Matches Opener Slide 1) -->
+      <!-- 5-Layer Architecture Diagram -->
       <div class="ov-card">
         <div class="ov-card-head">
           <h3>End-to-End 5-Layer Architecture (How This Demo Is Built)</h3>
@@ -397,7 +397,7 @@
             </defs>
             <!-- Outer Singapore Region Boundary -->
             <rect x="8" y="8" width="1084" height="304" rx="14" fill="#ffffff" stroke="#d2e3fc" stroke-width="1.5" stroke-dasharray="6 4" />
-            <text x="24" y="30" font-family="Inter, sans-serif" font-size="11" font-weight="700" fill="#1a73e8">SINGAPORE REGION GUARDRAILS · asia-southeast1 · LEAST-PRIVILEGE RUNTIME SA · IAP AUTH · 100 MB SCAN CAP</text>
+            <text x="24" y="30" font-family="Inter, sans-serif" font-size="11" font-weight="700" fill="#1a73e8">SINGAPORE REGION GUARDRAILS · asia-southeast1 · LEAST-PRIVILEGE RUNTIME SA · PRIVATE IAM / OPTIONAL IAP · 100 MB SCAN CAP</text>
 
             <!-- Layer 1: Store -->
             <rect x="24" y="48" width="184" height="196" rx="12" fill="#f8f9fa" stroke="#dadce0" stroke-width="1.5" />
@@ -438,12 +438,12 @@
             <text x="484" y="69" font-family="Inter, sans-serif" font-size="11.5" font-weight="700" fill="#ffffff">3 · GOVERN &amp; SHARE</text>
             <text x="484" y="102" font-family="Inter, sans-serif" font-size="12.5" font-weight="700" fill="#b06000">Views, S2 &amp; Guardrails</text>
             <text x="484" y="120" font-family="Inter, sans-serif" font-size="11" fill="#3c4043">Catalog table/col metadata,</text>
-            <text x="484" y="136" font-family="Inter, sans-serif" font-size="11" fill="#3c4043">k≥10 server-side S2 cells,</text>
+            <text x="484" y="136" font-family="Inter, sans-serif" font-size="11" fill="#3c4043">k≥10 minimum-count suppression,</text>
             <text x="484" y="152" font-family="Inter, sans-serif" font-size="11" fill="#3c4043">&amp; dataset-scoped IAM.</text>
             <rect x="482" y="172" width="166" height="58" rx="8" fill="#ffffff" stroke="#fde293" />
             <text x="492" y="191" font-family="JetBrains Mono, monospace" font-size="10" fill="#b06000">v_sg_s2_density_k10</text>
             <text x="492" y="207" font-family="JetBrains Mono, monospace" font-size="10" fill="#b06000">v_sg_hub_catchment_500m</text>
-            <text x="492" y="222" font-family="Inter, sans-serif" font-size="10" fill="#5f6368">Zero raw PII egress</text>
+            <text x="492" y="222" font-family="Inter, sans-serif" font-size="10" fill="#5f6368">Synthetic cell polygons</text>
 
             <line x1="660" y1="146" x2="690" y2="146" stroke="#5f6368" stroke-width="1.8" marker-end="url(#arrow)" />
 
@@ -453,9 +453,9 @@
             <rect x="694" y="68" width="186" height="12" fill="#188038" />
             <text x="708" y="69" font-family="Inter, sans-serif" font-size="11.5" font-weight="700" fill="#ffffff">4 · SERVE &amp; REASON</text>
             <text x="708" y="102" font-family="Inter, sans-serif" font-size="12.5" font-weight="700" fill="#188038">Cloud Run + Vertex AI</text>
-            <text x="708" y="120" font-family="Inter, sans-serif" font-size="11" fill="#3c4043">FastAPI backend behind</text>
-            <text x="708" y="136" font-family="Inter, sans-serif" font-size="11" fill="#3c4043">IAP + Gemini 2.5 Flash</text>
-            <text x="708" y="152" font-family="Inter, sans-serif" font-size="11" fill="#3c4043">spatial SQL agent.</text>
+            <text x="708" y="120" font-family="Inter, sans-serif" font-size="11" fill="#3c4043">FastAPI on Cloud Run</text>
+            <text x="708" y="136" font-family="Inter, sans-serif" font-size="11" fill="#3c4043">(Private IAM / Optional IAP)</text>
+            <text x="708" y="152" font-family="Inter, sans-serif" font-size="11" fill="#3c4043">+ Gemini spatial SQL agent.</text>
             <rect x="706" y="172" width="162" height="58" rx="8" fill="#ffffff" stroke="#ceead6" />
             <text x="716" y="191" font-family="Inter, sans-serif" font-size="10.5" font-weight="600" fill="#188038">Fail-Closed SQL Gate</text>
             <text x="716" y="207" font-family="Inter, sans-serif" font-size="10" fill="#5f6368">Single SELECT + allowlist</text>
@@ -490,7 +490,7 @@
       <div class="ov-card">
         <div class="ov-card-head">
           <h3>4-Act Live Walkthrough — Click Any Act to Jump Straight to the Map</h3>
-          <span class="sub">Maps 1:1 to Slide 7 of the Opener Deck</span>
+          <span class="sub">Interactive 4-Act BigQuery Geospatial Storyline</span>
         </div>
         <div class="acts-grid">
           <div class="ov-act a1">
@@ -513,7 +513,7 @@
             <div>
               <span class="act-badge">ACT 3 · PRIVACY GRID</span>
               <h4>Server-Side S2 Density Heatmap</h4>
-              <p>Compresses 155k points into <code>k≥10</code> S2 Level-13 polygons via <code>S2_CELLIDFROMPOINT</code> + zone scoping — zero raw points sent to browser.</p>
+              <p>Minimum-count suppression (<code>k &gt;= 10</code>) with synthetic cell polygons via <code>S2_CELLIDFROMPOINT</code> + zone scoping — zero raw point coordinates sent to browser.</p>
             </div>
             <button class="btn primary" style="justify-content:center;" onclick="launchActFromOverview(3)">Launch Act 3 →</button>
           </div>
@@ -547,8 +547,8 @@
         </div>
         <div class="guardrails-grid">
           <div class="guard-box">
-            <b>Dataset-Scoped Least-Privilege IAM</b>
-            <span>Cloud Run runs under a dedicated runtime SA granted read access strictly to <code>sg_transport_demo</code>—isolated from all other datasets in the project.</span>
+            <b>Dataset-Scoped IAM &amp; Private-by-Default Auth</b>
+            <span>Cloud Run deploys private by default (Private IAM / optional Direct Cloud Run IAP) and runs under a dedicated runtime SA granted read access strictly to <code>sg_transport_demo</code>—isolated from all other datasets in the project.</span>
           </div>
           <div class="guard-box">
             <b>Fail-Closed Agent SQL &amp; Scan Caps</b>
@@ -632,7 +632,7 @@
           <span style="font-size:11px;color:var(--muted);">S2_CELLIDFROMPOINT</span>
         </div>
         <div class="act-title">Privacy-Safe S2 Density Heatmap</div>
-        <p class="act-desc">Aggregate points server-side into k-thresholded S2 cells so raw coordinates never leave BigQuery.</p>
+        <p class="act-desc">Minimum-count suppression (k &gt;= 10) with synthetic cell polygons (zero raw point coordinates).</p>
         <div class="controls" onclick="event.stopPropagation()">
           <div class="ctrl-row">
             <label for="act3-zone">Zone Scope (RLS):</label>
@@ -646,7 +646,7 @@
           </div>
           <div class="ctrl-row">
             <label for="act3-k">Min k-threshold: <b id="act3-k-val">10</b></label>
-            <input id="act3-k" type="range" min="5" max="60" step="5" value="10"
+            <input id="act3-k" type="range" min="10" max="60" step="5" value="10"
               oninput="document.getElementById('act3-k-val').textContent=this.value"
               onchange="runAct3()" />
           </div>
@@ -715,6 +715,28 @@
   let currentAct = 1;
   let lastSql = "";
   let overviewCache = null;
+  let act2Controller = null;
+  let act3Controller = null;
+
+  function escapeHtml(val) {
+    return String(val ?? '')
+      .replace(/&/g, '&amp;')
+      .replace(/</g, '&lt;')
+      .replace(/>/g, '&gt;')
+      .replace(/"/g, '&quot;')
+      .replace(/'/g, '&#39;');
+  }
+
+  function formatApiError(data, fallback) {
+    if (!data || !data.detail) return fallback;
+    if (typeof data.detail === 'string') return data.detail;
+    if (Array.isArray(data.detail)) {
+      return data.detail
+        .map(d => (d && typeof d === 'object') ? `${(d.loc || []).join('.')}: ${d.msg || JSON.stringify(d)}` : String(d))
+        .join('; ');
+    }
+    return JSON.stringify(data.detail);
+  }
 
   function switchView(view) {
     const isOv = view === 'overview';
@@ -787,7 +809,7 @@
     document.getElementById('story-narr').textContent = data.narrative || '';
 
     const kpiHtml = (data.metrics || []).map(m =>
-      `<div class="kpi"><div class="kv">${m.value}</div><div class="kl">${m.label}</div></div>`
+      `<div class="kpi"><div class="kv">${escapeHtml(m.value)}</div><div class="kl">${escapeHtml(m.label)}</div></div>`
     ).join('');
     document.getElementById('kpi-strip').innerHTML = kpiHtml;
 
@@ -815,9 +837,9 @@
       return;
     }
     const cols = Object.keys(rows[0]);
-    const head = '<thead><tr>' + cols.map(c => `<th>${c}</th>`).join('') + '</tr></thead>';
+    const head = '<thead><tr>' + cols.map(c => `<th>${escapeHtml(c)}</th>`).join('') + '</tr></thead>';
     const body = '<tbody>' + rows.map(r =>
-      '<tr>' + cols.map(c => `<td>${r[c] ?? ''}</td>`).join('') + '</tr>'
+      '<tr>' + cols.map(c => `<td>${escapeHtml(r[c] ?? '')}</td>`).join('') + '</tr>'
     ).join('') + '</tbody>';
     tbl.innerHTML = head + body;
   }
@@ -879,7 +901,7 @@
         const lines = Object.entries(p)
           .filter(([_, v]) => v !== null && v !== undefined && String(v).length > 0)
           .slice(0, 6)
-          .map(([k, v]) => `<b>${k}:</b> ${v}`);
+          .map(([k, v]) => `<b>${escapeHtml(k)}:</b> ${escapeHtml(v)}`);
         return { html: lines.join('<br/>'), style: { fontSize: '12px', borderRadius: '8px' } };
       }
     });
@@ -908,43 +930,49 @@
   }
 
   async function loadOverview() {
-    const res = await fetch('/api/overview');
-    const data = await res.json();
-    overviewCache = data;
-    document.getElementById('region-pill').textContent = `${data.region} · Live BigQuery`;
+    try {
+      const res = await fetch('/api/overview');
+      const data = await res.json();
+      if (!res.ok) throw new Error(formatApiError(data, 'Overview load failed'));
+      overviewCache = data;
+      document.getElementById('region-pill').textContent = `${data.region} · Live BigQuery`;
 
-    const byName = Object.fromEntries((data.tables || []).map(t => [t.table_name, t]));
-    const roadsCnt = (byName.sg_roads_rail?.row_count || 0).toLocaleString();
-    const placesCnt = (byName.sg_places?.row_count || 0).toLocaleString();
-    const hubsCnt = (byName.sg_transit_hubs?.row_count || 0).toLocaleString();
+      const byName = Object.fromEntries((data.tables || []).map(t => [t.table_name, t]));
+      const roadsCnt = (byName.sg_roads_rail?.row_count || 0).toLocaleString();
+      const placesCnt = (byName.sg_places?.row_count || 0).toLocaleString();
+      const hubsCnt = (byName.sg_transit_hubs?.row_count || 0).toLocaleString();
 
-    document.getElementById('ov-roads').textContent = roadsCnt;
-    document.getElementById('ov-places').textContent = placesCnt;
-    document.getElementById('ov-hubs').textContent = hubsCnt;
-    document.getElementById('hero-roads').textContent = roadsCnt;
-    document.getElementById('hero-places').textContent = placesCnt;
-    document.getElementById('hero-hubs').textContent = hubsCnt;
+      document.getElementById('ov-roads').textContent = roadsCnt;
+      document.getElementById('ov-places').textContent = placesCnt;
+      document.getElementById('ov-hubs').textContent = hubsCnt;
+      document.getElementById('hero-roads').textContent = roadsCnt;
+      document.getElementById('hero-places').textContent = placesCnt;
+      document.getElementById('hero-hubs').textContent = hubsCnt;
 
-    document.getElementById('ov-meta-summary').textContent =
-      `Dataset: ${data.dataset} (${data.region}) · ${data.bounding_box} · Queried in ${data.latency_ms} ms`;
+      document.getElementById('ov-meta-summary').textContent =
+        `Dataset: ${data.dataset} (${data.region}) · ${data.bounding_box} · Queried in ${data.latency_ms} ms`;
 
-    const rows = data.tables || [];
-    document.getElementById('ov-tables-inline').innerHTML =
-      '<thead><tr><th>Table / View</th><th>Type</th><th>Rows</th><th>Size (MB)</th><th>Clustered By</th><th>Description</th></tr></thead>' +
-      '<tbody>' + rows.map(r => `
-        <tr>
-          <td><code>${r.table_name}</code></td>
-          <td>${r.table_type}</td>
-          <td>${r.table_type === 'VIEW' ? 'Virtual' : r.row_count.toLocaleString()}</td>
-          <td>${r.table_type === 'VIEW' ? '0.00' : r.size_mb.toFixed(2)}</td>
-          <td><code>${r.clustered_by}</code></td>
-          <td>${r.description}</td>
-        </tr>`).join('') + '</tbody>';
+      const rows = data.tables || [];
+      document.getElementById('ov-tables-inline').innerHTML =
+        '<thead><tr><th>Table / View</th><th>Type</th><th>Rows</th><th>Size (MB)</th><th>Clustered By</th><th>Description</th></tr></thead>' +
+        '<tbody>' + rows.map(r => `
+          <tr>
+            <td><code>${escapeHtml(r.table_name)}</code></td>
+            <td>${escapeHtml(r.table_type)}</td>
+            <td>${r.table_type === 'VIEW' ? 'Virtual' : escapeHtml(Number(r.row_count || 0).toLocaleString())}</td>
+            <td>${r.table_type === 'VIEW' ? '0.00' : escapeHtml(Number(r.size_mb || 0).toFixed(2))}</td>
+            <td><code>${escapeHtml(r.clustered_by)}</code></td>
+            <td>${escapeHtml(r.description)}</td>
+          </tr>`).join('') + '</tbody>';
 
-    const sel = document.getElementById('act2-hub');
-    sel.innerHTML = (data.hubs || []).map(h =>
-      `<option value="${h.hub_name}" ${h.hub_name === 'Jurong East MRT' ? 'selected' : ''}>${h.hub_name} (${h.corridor_zone})</option>`
-    ).join('');
+      const sel = document.getElementById('act2-hub');
+      sel.innerHTML = (data.hubs || []).map(h =>
+        `<option value="${escapeHtml(h.hub_name)}" ${h.hub_name === 'Jurong East MRT' ? 'selected' : ''}>${escapeHtml(h.hub_name)} (${escapeHtml(h.corridor_zone)})</option>`
+      ).join('');
+    } catch (e) {
+      console.error('Overview load failed:', e);
+      document.getElementById('ov-meta-summary').textContent = `Dataset metadata unavailable: ${e.message}`;
+    }
   }
 
   async function runAct1() {
@@ -953,7 +981,7 @@
       const mode = document.getElementById('act1-mode').value;
       const res = await fetch(`/api/act/1?mode=${encodeURIComponent(mode)}`);
       const data = await res.json();
-      if (!res.ok) throw new Error(data.detail || 'Act 1 failed');
+      if (!res.ok) throw new Error(formatApiError(data, 'Act 1 failed'));
       renderResult(data, 1);
     } catch (e) {
       alert(e.message);
@@ -961,31 +989,43 @@
   }
 
   async function runAct2() {
+    if (act2Controller) act2Controller.abort();
+    act2Controller = new AbortController();
+    const signal = act2Controller.signal;
     setLoading(true, 'Running ST_DWITHIN + ST_BUFFER catchment join in BigQuery...');
     try {
       const hub = document.getElementById('act2-hub').value || 'Jurong East MRT';
       const radius = document.getElementById('act2-radius').value || 500;
-      const res = await fetch(`/api/act/2?hub=${encodeURIComponent(hub)}&radius_m=${radius}`);
+      const res = await fetch(`/api/act/2?hub=${encodeURIComponent(hub)}&radius_m=${encodeURIComponent(radius)}`, { signal });
       const data = await res.json();
-      if (!res.ok) throw new Error(data.detail || 'Act 2 failed');
+      if (!res.ok) throw new Error(formatApiError(data, 'Act 2 failed'));
       renderResult(data, 2);
     } catch (e) {
+      if (e.name === 'AbortError') return;
       alert(e.message);
-    } finally { setLoading(false); }
+    } finally {
+      if (act2Controller && act2Controller.signal === signal) setLoading(false);
+    }
   }
 
   async function runAct3() {
+    if (act3Controller) act3Controller.abort();
+    act3Controller = new AbortController();
+    const signal = act3Controller.signal;
     setLoading(true, 'Computing privacy-safe S2 grid aggregation in BigQuery...');
     try {
       const zone = document.getElementById('act3-zone').value;
       const minK = document.getElementById('act3-k').value;
-      const res = await fetch(`/api/act/3?zone=${encodeURIComponent(zone)}&min_k=${minK}`);
+      const res = await fetch(`/api/act/3?zone=${encodeURIComponent(zone)}&min_k=${encodeURIComponent(minK)}`, { signal });
       const data = await res.json();
-      if (!res.ok) throw new Error(data.detail || 'Act 3 failed');
+      if (!res.ok) throw new Error(formatApiError(data, 'Act 3 failed'));
       renderResult(data, 3);
     } catch (e) {
+      if (e.name === 'AbortError') return;
       alert(e.message);
-    } finally { setLoading(false); }
+    } finally {
+      if (act3Controller && act3Controller.signal === signal) setLoading(false);
+    }
   }
 
   function usePrompt(q) {
@@ -1008,7 +1048,7 @@
         body: JSON.stringify({ question: q })
       });
       const data = await res.json();
-      if (!res.ok) throw new Error(data.detail || 'Agent query failed');
+      if (!res.ok) throw new Error(formatApiError(data, 'Agent query failed'));
       renderResult(data, 4);
     } catch (e) {
       alert(e.message);
