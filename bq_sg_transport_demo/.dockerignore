@@ -1,0 +1,12 @@
+.env
+.venv/
+__pycache__/
+*.pyc
+uv.lock
+agent-config.json
+.git/
+README.md
+scripts/
+*.tmp
+temp/
+scratch/

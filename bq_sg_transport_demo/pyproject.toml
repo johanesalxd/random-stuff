@@ -1,0 +1,14 @@
+[project]
+name = "bq-sg-transport-demo"
+version = "0.1.0"
+description = "Interactive Singapore Urban Mobility (Walk-Cycle-Ride) Geospatial Demo powered by BigQuery, MapLibre, deck.gl, and Gemini."
+readme = "README.md"
+requires-python = ">=3.11"
+dependencies = [
+    "fastapi>=0.115.0",
+    "uvicorn[standard]>=0.32.0",
+    "google-cloud-bigquery>=3.27.0",
+    "google-genai>=1.0.0",
+    "pydantic>=2.9.0",
+    "python-dotenv>=1.0.1",
+]

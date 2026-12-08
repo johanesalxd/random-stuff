@@ -1,0 +1,757 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Singapore Walk-Cycle-Ride · BigQuery Geospatial Live Demo</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet" />
+  <link href="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.css" rel="stylesheet" />
+  <script src="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.js"></script>
+  <script src="https://unpkg.com/deck.gl@9.0.35/dist.min.js"></script>
+  <style>
+    :root {
+      --bg: #f8f9fa;
+      --surface: #ffffff;
+      --border: #dadce0;
+      --text: #202124;
+      --muted: #5f6368;
+      --blue: #1a73e8;
+      --blue-soft: #e8f0fe;
+      --green: #188038;
+      --green-soft: #e6f4ea;
+      --amber: #b06000;
+      --amber-soft: #fef7e0;
+      --purple: #7627bb;
+      --purple-soft: #f3e8fd;
+      --red: #d93025;
+      --radius: 12px;
+      --shadow: 0 1px 3px rgba(60, 64, 67, 0.12), 0 4px 12px rgba(60, 64, 67, 0.06);
+    }
+    * { box-sizing: border-box; }
+    html, body {
+      margin: 0; height: 100%; font-family: 'Inter', system-ui, sans-serif;
+      color: var(--text); background: var(--bg); overflow: hidden;
+    }
+    .app-shell {
+      display: grid;
+      grid-template-rows: 56px 1fr;
+      height: 100vh;
+    }
+    /* Top Header */
+    header {
+      display: flex; align-items: center; justify-content: space-between;
+      padding: 0 20px; background: var(--surface); border-bottom: 1px solid var(--border);
+      z-index: 20;
+    }
+    .brand { display: flex; align-items: center; gap: 12px; }
+    .brand-dot {
+      width: 10px; height: 10px; border-radius: 50%;
+      background: linear-gradient(135deg, var(--blue), var(--green));
+    }
+    .brand h1 { margin: 0; font-size: 15px; font-weight: 700; letter-spacing: -0.01em; }
+    .brand span { font-size: 12px; color: var(--muted); font-weight: 500; }
+    .header-actions { display: flex; align-items: center; gap: 10px; }
+    .pill {
+      display: inline-flex; align-items: center; gap: 6px;
+      padding: 5px 10px; border-radius: 999px; font-size: 12px; font-weight: 600;
+      background: var(--blue-soft); color: var(--blue); border: 1px solid #d2e3fc;
+    }
+    .pill.live::before {
+      content: ""; width: 7px; height: 7px; border-radius: 50%; background: var(--green);
+    }
+    .btn {
+      display: inline-flex; align-items: center; gap: 6px;
+      padding: 7px 12px; border-radius: 8px; border: 1px solid var(--border);
+      background: var(--surface); color: var(--text); font-size: 12.5px; font-weight: 600;
+      cursor: pointer; transition: all 0.15s ease;
+    }
+    .btn:hover { background: #f1f3f4; }
+    .btn.primary { background: var(--blue); color: #fff; border-color: var(--blue); }
+    .btn.primary:hover { background: #1557b0; }
+
+    /* Main split */
+    .main-grid {
+      display: grid;
+      grid-template-columns: 375px 1fr;
+      height: 100%;
+      min-height: 0;
+    }
+    aside {
+      background: var(--surface);
+      border-right: 1px solid var(--border);
+      overflow-y: auto;
+      padding: 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+    .section-label {
+      font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.06em;
+      color: var(--muted); margin: 4px 0 2px;
+    }
+    /* Overview Card */
+    .overview-card {
+      background: linear-gradient(180deg, #f8fbff 0%, #ffffff 100%);
+      border: 1px solid #d2e3fc;
+      border-radius: var(--radius);
+      padding: 12px 14px;
+    }
+    .overview-card h2 {
+      margin: 0 0 4px; font-size: 13px; font-weight: 700; color: var(--blue);
+      display: flex; align-items: center; justify-content: space-between;
+    }
+    .overview-card p { margin: 0 0 8px; font-size: 12px; line-height: 1.45; color: var(--muted); }
+    .mini-stats {
+      display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px;
+    }
+    .mini-stat {
+      background: var(--surface); border: 1px solid #e8eaed; border-radius: 8px;
+      padding: 6px 8px;
+    }
+    .mini-stat .v { font-size: 13px; font-weight: 700; color: var(--text); }
+    .mini-stat .k { font-size: 10.5px; color: var(--muted); }
+
+    /* Act cards */
+    .act-card {
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 12px 13px;
+      background: var(--surface);
+      cursor: pointer;
+      transition: all 0.15s ease;
+    }
+    .act-card:hover { border-color: #9aa0a6; box-shadow: var(--shadow); }
+    .act-card.active { border-width: 2px; box-shadow: var(--shadow); }
+    .act-card.act-1.active { border-color: var(--blue); background: #fafcff; }
+    .act-card.act-2.active { border-color: var(--green); background: #f8fdf9; }
+    .act-card.act-3.active { border-color: var(--amber); background: #fffdf7; }
+    .act-card.act-4.active { border-color: var(--purple); background: #fcf9ff; }
+    .act-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+    .act-badge {
+      font-size: 10.5px; font-weight: 700; padding: 2px 7px; border-radius: 999px;
+    }
+    .act-1 .act-badge { background: var(--blue-soft); color: var(--blue); }
+    .act-2 .act-badge { background: var(--green-soft); color: var(--green); }
+    .act-3 .act-badge { background: var(--amber-soft); color: var(--amber); }
+    .act-4 .act-badge { background: var(--purple-soft); color: var(--purple); }
+    .act-title { margin: 6px 0 3px; font-size: 13.5px; font-weight: 700; }
+    .act-desc { margin: 0; font-size: 12px; color: var(--muted); line-height: 1.4; }
+    .controls {
+      margin-top: 10px; padding-top: 10px; border-top: 1px dashed #e8eaed;
+      display: flex; flex-direction: column; gap: 8px;
+    }
+    .ctrl-row { display: flex; align-items: center; justify-content: space-between; gap: 8px; font-size: 12px; }
+    .ctrl-row select, .ctrl-row input[type="range"] { flex: 1; }
+    select, textarea {
+      font-family: inherit; font-size: 12px; padding: 6px 8px;
+      border-radius: 7px; border: 1px solid var(--border); background: #fff; color: var(--text);
+    }
+    textarea { width: 100%; resize: vertical; min-height: 54px; }
+    .chip-row { display: flex; flex-wrap: wrap; gap: 5px; }
+    .chip {
+      font-size: 11px; padding: 4px 8px; border-radius: 999px;
+      border: 1px solid #d7b7f5; background: #faf5ff; color: var(--purple);
+      cursor: pointer; text-align: left;
+    }
+    .chip:hover { background: var(--purple-soft); }
+
+    /* Right stage: Map + Floating Story Banner + X-Ray Drawer */
+    .stage {
+      position: relative;
+      display: flex;
+      flex-direction: column;
+      min-width: 0;
+      min-height: 0;
+    }
+    #map-container { position: relative; flex: 1; min-height: 0; }
+    #map { position: absolute; inset: 0; }
+
+    .story-overlay {
+      position: absolute; top: 14px; left: 14px; right: 14px;
+      max-width: 780px;
+      background: rgba(255, 255, 255, 0.95);
+      backdrop-filter: blur(8px);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 12px 16px;
+      box-shadow: var(--shadow);
+      z-index: 10;
+    }
+    .story-overlay .q { font-size: 11px; font-weight: 700; color: var(--blue); text-transform: uppercase; letter-spacing: 0.04em; }
+    .story-overlay h3 { margin: 2px 0 4px; font-size: 15px; font-weight: 700; }
+    .story-overlay .narr { margin: 0 0 10px; font-size: 12.5px; color: var(--muted); line-height: 1.45; }
+    .kpi-strip { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; }
+    .kpi {
+      background: var(--bg); border: 1px solid #e8eaed; border-radius: 8px; padding: 7px 10px;
+    }
+    .kpi .kv { font-size: 14px; font-weight: 700; color: var(--text); }
+    .kpi .kl { font-size: 10.5px; color: var(--muted); }
+
+    .map-legend {
+      position: absolute; bottom: 16px; right: 16px;
+      background: rgba(255, 255, 255, 0.94);
+      border: 1px solid var(--border); border-radius: 10px;
+      padding: 9px 12px; font-size: 11.5px; box-shadow: var(--shadow); z-index: 10;
+      display: flex; flex-direction: column; gap: 5px;
+    }
+    .leg-item { display: flex; align-items: center; gap: 7px; }
+    .swatch { width: 12px; height: 12px; border-radius: 3px; display: inline-block; }
+
+    .loading-toast {
+      position: absolute; bottom: 16px; left: 16px;
+      background: #202124; color: #fff; padding: 8px 14px; border-radius: 999px;
+      font-size: 12px; font-weight: 600; z-index: 15; display: none;
+      box-shadow: var(--shadow);
+    }
+    .loading-toast.show { display: inline-flex; align-items: center; gap: 8px; }
+
+    /* Bottom X-Ray Drawer */
+    .xray {
+      background: var(--surface);
+      border-top: 1px solid var(--border);
+      transition: height 0.2s ease;
+      display: flex; flex-direction: column;
+      height: 230px;
+    }
+    .xray.collapsed { height: 40px; }
+    .xray-bar {
+      height: 40px; padding: 0 16px; display: flex; align-items: center; justify-content: space-between;
+      border-bottom: 1px solid #eef0f2; cursor: pointer; user-select: none; background: #fafbfc;
+    }
+    .xray-tabs { display: flex; align-items: center; gap: 8px; }
+    .xtab {
+      font-size: 12px; font-weight: 600; padding: 4px 10px; border-radius: 6px;
+      border: none; background: transparent; color: var(--muted); cursor: pointer;
+    }
+    .xtab.active { background: var(--blue-soft); color: var(--blue); }
+    .xray-meta { font-size: 11.5px; color: var(--muted); display: flex; align-items: center; gap: 12px; }
+    .xray-body { flex: 1; overflow: auto; padding: 10px 16px; display: none; }
+    .xray-body.active { display: block; }
+    pre.sql-box {
+      margin: 0; font-family: 'JetBrains Mono', monospace; font-size: 11.5px;
+      line-height: 1.5; background: #f8f9fa; border: 1px solid #e8eaed;
+      border-radius: 8px; padding: 10px 12px; white-space: pre-wrap; color: #1f2937;
+    }
+    table.data-tbl {
+      width: 100%; border-collapse: collapse; font-size: 12px;
+    }
+    table.data-tbl th, table.data-tbl td {
+      padding: 6px 10px; border-bottom: 1px solid #eef0f2; text-align: left;
+    }
+    table.data-tbl th {
+      background: #f8f9fa; font-weight: 600; color: var(--muted); position: sticky; top: 0;
+    }
+
+    /* Overview Modal */
+    .modal-backdrop {
+      position: fixed; inset: 0; background: rgba(32, 33, 36, 0.45);
+      display: none; align-items: center; justify-content: center; z-index: 50; padding: 20px;
+    }
+    .modal-backdrop.open { display: flex; }
+    .modal {
+      background: var(--surface); border-radius: 14px; max-width: 780px; width: 100%;
+      max-height: 85vh; overflow: auto; padding: 20px 24px; box-shadow: 0 12px 36px rgba(0,0,0,0.22);
+    }
+    .modal h2 { margin: 0 0 6px; font-size: 18px; }
+    .modal p { margin: 0 0 14px; font-size: 13px; color: var(--muted); line-height: 1.5; }
+    .meta-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 14px; }
+    .meta-box { background: var(--bg); border: 1px solid #e8eaed; border-radius: 8px; padding: 10px 12px; font-size: 12px; }
+    .meta-box b { display: block; font-size: 11px; color: var(--muted); text-transform: uppercase; margin-bottom: 3px; }
+  </style>
+</head>
+<body>
+<div class="app-shell">
+  <header>
+    <div class="brand">
+      <div class="brand-dot"></div>
+      <div>
+        <h1>Singapore Walk-Cycle-Ride · BigQuery Geospatial Demo</h1>
+        <span>Open Overture Maps -> BigQuery Native GEOGRAPHY -> deck.gl &amp; Spatial AI Agent</span>
+      </div>
+    </div>
+    <div class="header-actions">
+      <span class="pill live" id="region-pill">asia-southeast1 · Live BigQuery</span>
+      <button class="btn" onclick="openOverviewModal()">Dataset Overview</button>
+      <button class="btn" onclick="toggleXray()">SQL X-Ray</button>
+    </div>
+  </header>
+
+  <div class="main-grid">
+    <aside>
+      <div class="overview-card">
+        <h2>
+          <span>About This Singapore Dataset</span>
+          <a href="#" onclick="openOverviewModal(); return false;" style="font-size:11px;color:var(--blue);text-decoration:none;">Inspect Schema →</a>
+        </h2>
+        <p>
+          100% public <b>Overture Maps (2026-11-18)</b> sliced for Singapore, landed as open Parquet in Cloud Storage and materialized into <b>CLUSTER BY geometry</b> BigQuery tables.
+        </p>
+        <div class="mini-stats">
+          <div class="mini-stat"><div class="v" id="ov-roads">—</div><div class="k">Road &amp; Rail Segs</div></div>
+          <div class="mini-stat"><div class="v" id="ov-places">—</div><div class="k">SG Amenities</div></div>
+          <div class="mini-stat"><div class="v" id="ov-hubs">—</div><div class="k">Transit Hubs</div></div>
+        </div>
+      </div>
+
+      <div class="section-label">Walk-Cycle-Ride 4-Act Storyline</div>
+
+      <!-- Act 1 -->
+      <div class="act-card act-1 active" id="card-1" onclick="selectAct(1)">
+        <div class="act-head">
+          <span class="act-badge">ACT 1 · BACKBONE</span>
+          <span style="font-size:11px;color:var(--muted);">ST_LENGTH</span>
+        </div>
+        <div class="act-title">Map Singapore's Transport Spine</div>
+        <p class="act-desc">Query native WGS84 expressways, arterials, and rail corridors clustered on <code>geometry</code>.</p>
+        <div class="controls" onclick="event.stopPropagation()">
+          <div class="ctrl-row">
+            <label for="act1-mode">Mode filter:</label>
+            <select id="act1-mode" onchange="runAct1()">
+              <option value="all">Expressways + Rail (All)</option>
+              <option value="road">Expressways &amp; Trunks Only</option>
+              <option value="rail">Rail Corridors Only</option>
+            </select>
+          </div>
+        </div>
+      </div>
+
+      <!-- Act 2 -->
+      <div class="act-card act-2" id="card-2" onclick="selectAct(2)">
+        <div class="act-head">
+          <span class="act-badge">ACT 2 · CATCHMENT</span>
+          <span style="font-size:11px;color:var(--muted);">ST_DWITHIN · ST_BUFFER</span>
+        </div>
+        <div class="act-title">First/Last-Mile Hub Accessibility</div>
+        <p class="act-desc">Measure walking catchments around Singapore MRT hubs and compare underserved corridors.</p>
+        <div class="controls" onclick="event.stopPropagation()">
+          <div class="ctrl-row">
+            <label for="act2-hub">Hub:</label>
+            <select id="act2-hub" onchange="runAct2()"></select>
+          </div>
+          <div class="ctrl-row">
+            <label for="act2-radius">Radius: <b id="act2-radius-val">500m</b></label>
+            <input id="act2-radius" type="range" min="250" max="1200" step="50" value="500"
+              oninput="document.getElementById('act2-radius-val').textContent=this.value+'m'"
+              onchange="runAct2()" />
+          </div>
+        </div>
+      </div>
+
+      <!-- Act 3 -->
+      <div class="act-card act-3" id="card-3" onclick="selectAct(3)">
+        <div class="act-head">
+          <span class="act-badge">ACT 3 · PRIVACY GRID</span>
+          <span style="font-size:11px;color:var(--muted);">S2_CELLIDFROMPOINT</span>
+        </div>
+        <div class="act-title">Privacy-Safe S2 Density Heatmap</div>
+        <p class="act-desc">Aggregate points server-side into k-thresholded S2 cells so raw coordinates never leave BigQuery.</p>
+        <div class="controls" onclick="event.stopPropagation()">
+          <div class="ctrl-row">
+            <label for="act3-zone">Zone Scope (RLS):</label>
+            <select id="act3-zone" onchange="runAct3()">
+              <option value="ALL">All Singapore Zones</option>
+              <option value="West">West (Jurong / Tuas)</option>
+              <option value="North">North (Woodlands)</option>
+              <option value="Central">Central (CBD / Marina)</option>
+              <option value="East">East (Tampines / Expo)</option>
+            </select>
+          </div>
+          <div class="ctrl-row">
+            <label for="act3-k">Min k-threshold: <b id="act3-k-val">10</b></label>
+            <input id="act3-k" type="range" min="5" max="60" step="5" value="10"
+              oninput="document.getElementById('act3-k-val').textContent=this.value"
+              onchange="runAct3()" />
+          </div>
+        </div>
+      </div>
+
+      <!-- Act 4 -->
+      <div class="act-card act-4" id="card-4" onclick="selectAct(4)">
+        <div class="act-head">
+          <span class="act-badge">ACT 4 · SPATIAL AGENT</span>
+          <span style="font-size:11px;color:var(--muted);">Gemini + Live SQL</span>
+        </div>
+        <div class="act-title">Ask the Transport Map in Plain English</div>
+        <p class="act-desc">Synthesizes dry-run validated BigQuery spatial SQL and plots results directly on the map.</p>
+        <div class="controls" onclick="event.stopPropagation()">
+          <textarea id="ask-input" placeholder="e.g., Compare 500m walking catchments across all 10 MRT hubs and highlight underserved hubs..."></textarea>
+          <div class="chip-row">
+            <button class="chip" onclick="usePrompt('Show all 10 Singapore transit hubs with their 500m catchment rings ranked by amenities_within_500m')">Rank 10 hub catchments</button>
+            <button class="chip" onclick="usePrompt('Find the top 25 densest S2 cells in the West corridor from v_sg_s2_density_k10')">Top West S2 hotspots</button>
+            <button class="chip" onclick="usePrompt('Find parks and transit amenities within 600 meters of Jurong East MRT')">Jurong East 600m amenities</button>
+            <button class="chip" onclick="usePrompt('Show all rail corridor segments in the East and West corridor zones')">East &amp; West rail spine</button>
+          </div>
+          <button class="btn primary" style="justify-content:center;" onclick="runAct4()">Ask Map &amp; Run Live BigQuery SQL</button>
+        </div>
+      </div>
+    </aside>
+
+    <div class="stage">
+      <div id="map-container">
+        <div id="map"></div>
+        <div class="story-overlay">
+          <div class="q" id="story-q">WALK-CYCLE-RIDE · LOADING...</div>
+          <h3 id="story-title">Connecting to BigQuery (asia-southeast1)...</h3>
+          <p class="narr" id="story-narr">Fetching live Singapore geospatial metadata and backbone corridors.</p>
+          <div class="kpi-strip" id="kpi-strip"></div>
+        </div>
+        <div class="map-legend" id="map-legend"></div>
+        <div class="loading-toast" id="loading-toast">Running live BigQuery spatial query...</div>
+      </div>
+
+      <div class="xray" id="xray-drawer">
+        <div class="xray-bar" onclick="toggleXray()">
+          <div class="xray-tabs" onclick="event.stopPropagation()">
+            <button class="xtab active" id="tab-btn-sql" onclick="switchXrayTab('sql')">Live BigQuery SQL</button>
+            <button class="xtab" id="tab-btn-table" onclick="switchXrayTab('table')">Result Summary Table</button>
+            <button class="btn" style="padding:3px 8px;font-size:11px;" onclick="copySql()">Copy SQL for BQ Studio / Geo Viz</button>
+          </div>
+          <div class="xray-meta">
+            <span id="xray-telemetry">—</span>
+            <span id="xray-toggle-label">▼ Collapse</span>
+          </div>
+        </div>
+        <div class="xray-body active" id="xray-sql">
+          <pre class="sql-box" id="sql-code">-- Select an Act to inspect live BigQuery SQL</pre>
+        </div>
+        <div class="xray-body" id="xray-table">
+          <table class="data-tbl" id="result-table"></table>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Dataset Overview Modal -->
+<div class="modal-backdrop" id="overview-modal" onclick="if(event.target===this) closeOverviewModal()">
+  <div class="modal">
+    <div style="display:flex;justify-content:space-between;align-items:center;">
+      <h2>Dataset Overview · Singapore Urban Mobility (Overture Maps)</h2>
+      <button class="btn" onclick="closeOverviewModal()">Close</button>
+    </div>
+    <p id="modal-subtitle">Live metadata queried directly from BigQuery INFORMATION_SCHEMA.</p>
+    <div class="meta-grid" id="modal-meta-grid"></div>
+    <table class="data-tbl" id="modal-tables"></table>
+  </div>
+</div>
+
+<script>
+  let map, overlay;
+  let currentAct = 1;
+  let lastSql = "";
+  let overviewCache = null;
+
+  function initMap() {
+    map = new maplibregl.Map({
+      container: 'map',
+      style: 'https://basemaps.cartocdn.com/gl/positron-gl-style/style.json',
+      center: [103.8198, 1.3521],
+      zoom: 11.1,
+      pitch: 28,
+      bearing: 0
+    });
+    map.addControl(new maplibregl.NavigationControl(), 'bottom-left');
+    overlay = new deck.MapboxOverlay({ interleaved: false, layers: [] });
+    map.addControl(overlay);
+  }
+
+  function setLoading(show, text) {
+    const el = document.getElementById('loading-toast');
+    el.textContent = text || 'Running live BigQuery spatial query...';
+    el.classList.toggle('show', show);
+  }
+
+  function selectAct(n) {
+    currentAct = n;
+    for (let i = 1; i <= 4; i++) {
+      document.getElementById(`card-${i}`).classList.toggle('active', i === n);
+    }
+    if (n === 1) runAct1();
+    if (n === 2) runAct2();
+    if (n === 3) runAct3();
+  }
+
+  function formatBytes(b) {
+    if (!b) return '0 KB';
+    if (b < 1024 * 1024) return `${(b / 1024).toFixed(1)} KB`;
+    return `${(b / (1024 * 1024)).toFixed(2)} MB`;
+  }
+
+  function densityColor(val, maxVal) {
+    const t = Math.min(1, Math.max(0, Math.log1p(val) / Math.log1p(Math.max(maxVal, 20))));
+    if (t < 0.35) return [174, 203, 250, 155];
+    if (t < 0.65) return [26, 115, 232, 180];
+    if (t < 0.85) return [249, 171, 0, 200];
+    return [217, 48, 37, 215];
+  }
+
+  function renderResult(data, actType) {
+    document.getElementById('story-q').textContent = data.story_question || '';
+    document.getElementById('story-title').textContent = data.title || '';
+    document.getElementById('story-narr').textContent = data.narrative || '';
+
+    const kpiHtml = (data.metrics || []).map(m =>
+      `<div class="kpi"><div class="kv">${m.value}</div><div class="kl">${m.label}</div></div>`
+    ).join('');
+    document.getElementById('kpi-strip').innerHTML = kpiHtml;
+
+    lastSql = data.sql || '';
+    document.getElementById('sql-code').textContent = lastSql;
+    document.getElementById('xray-telemetry').textContent =
+      `${data.region || 'asia-southeast1'} · ${formatBytes(data.bytes_processed)} scanned · ${data.latency_ms} ms`;
+
+    renderTable(data.table_rows || []);
+    renderMapLayers(data.geojson || { type: 'FeatureCollection', features: [] }, actType);
+
+    if (data.view_state && map) {
+      map.flyTo({
+        center: [data.view_state.longitude, data.view_state.latitude],
+        zoom: data.view_state.zoom,
+        duration: 850
+      });
+    }
+  }
+
+  function renderTable(rows) {
+    const tbl = document.getElementById('result-table');
+    if (!rows.length) {
+      tbl.innerHTML = '<tr><td style="color:var(--muted);">No tabular summary rows returned.</td></tr>';
+      return;
+    }
+    const cols = Object.keys(rows[0]);
+    const head = '<thead><tr>' + cols.map(c => `<th>${c}</th>`).join('') + '</tr></thead>';
+    const body = '<tbody>' + rows.map(r =>
+      '<tr>' + cols.map(c => `<td>${r[c] ?? ''}</td>`).join('') + '</tr>'
+    ).join('') + '</tbody>';
+    tbl.innerHTML = head + body;
+  }
+
+  function renderMapLayers(geojson, actType) {
+    const features = geojson.features || [];
+    const maxDensity = Math.max(
+      20,
+      ...features.map(f => Number(f.properties?.poi_density || f.properties?.amenities_within_500m || 0))
+    );
+
+    const layer = new deck.GeoJsonLayer({
+      id: `sg-geo-layer-${actType}-${Date.now()}`,
+      data: geojson,
+      pickable: true,
+      stroked: true,
+      filled: true,
+      extruded: actType === 3,
+      pointRadiusUnits: 'meters',
+      lineWidthUnits: 'pixels',
+      getPointRadius: f => f.properties?.feature_kind === 'hub' ? 75 : 22,
+      getLineWidth: f => {
+        if (f.properties?.feature_kind === 'catchment_ring') return 2.5;
+        if (f.properties?.subtype === 'rail') return 3.2;
+        if (f.properties?.class === 'motorway') return 2.8;
+        return 1.8;
+      },
+      getLineColor: f => {
+        if (f.properties?.feature_kind === 'catchment_ring') return [26, 115, 232, 220];
+        if (f.properties?.subtype === 'rail') return [24, 128, 56, 230];
+        if (f.properties?.class === 'motorway') return [26, 115, 232, 220];
+        if (actType === 3) return [255, 255, 255, 160];
+        if (actType === 4) return [118, 39, 187, 220];
+        return [95, 99, 104, 180];
+      },
+      getFillColor: f => {
+        const kind = f.properties?.feature_kind;
+        if (kind === 'catchment_ring') return [26, 115, 232, 34];
+        if (kind === 'hub') return [217, 48, 37, 240];
+        if (kind === 'poi') return [24, 128, 56, 195];
+        const metric = Number(f.properties?.poi_density || f.properties?.amenities_within_500m || 0);
+        if (metric > 0) return densityColor(metric, maxDensity);
+        return [118, 39, 187, 130];
+      },
+      getElevation: f => {
+        const d = Number(f.properties?.poi_density || 0);
+        return Math.min(850, d * 2.2);
+      },
+      onHover: info => {
+        map.getCanvas().style.cursor = info.object ? 'pointer' : '';
+      }
+    });
+
+    overlay.setProps({
+      layers: [layer],
+      getTooltip: ({ object }) => {
+        if (!object) return null;
+        const p = object.properties || {};
+        const lines = Object.entries(p)
+          .filter(([_, v]) => v !== null && v !== undefined && String(v).length > 0)
+          .slice(0, 6)
+          .map(([k, v]) => `<b>${k}:</b> ${v}`);
+        return { html: lines.join('<br/>'), style: { fontSize: '12px', borderRadius: '8px' } };
+      }
+    });
+
+    const leg = document.getElementById('map-legend');
+    if (actType === 1) {
+      leg.innerHTML = `
+        <div class="leg-item"><span class="swatch" style="background:#1a73e8"></span>Expressways / Trunks</div>
+        <div class="leg-item"><span class="swatch" style="background:#188038"></span>Rail Corridors</div>`;
+    } else if (actType === 2) {
+      leg.innerHTML = `
+        <div class="leg-item"><span class="swatch" style="background:#d93025"></span>Transit Hub</div>
+        <div class="leg-item"><span class="swatch" style="background:rgba(26,115,232,0.3);border:1px solid #1a73e8"></span>Walking Catchment Ring</div>
+        <div class="leg-item"><span class="swatch" style="background:#188038"></span>Amenities Inside Radius</div>`;
+    } else if (actType === 3) {
+      leg.innerHTML = `
+        <div class="leg-item"><span class="swatch" style="background:#aecbfa"></span>Lower Density S2 Cell</div>
+        <div class="leg-item"><span class="swatch" style="background:#1a73e8"></span>Medium Density S2 Cell</div>
+        <div class="leg-item"><span class="swatch" style="background:#f9ab00"></span>High Density S2 Cell</div>
+        <div class="leg-item"><span class="swatch" style="background:#d93025"></span>Peak Hub Hotspot (3D Height)</div>`;
+    } else {
+      leg.innerHTML = `
+        <div class="leg-item"><span class="swatch" style="background:#7627bb"></span>AI Agent Returned Features</div>
+        <div class="leg-item"><span class="swatch" style="background:#1a73e8"></span>Hover any feature for attributes</div>`;
+    }
+  }
+
+  async function loadOverview() {
+    const res = await fetch('/api/overview');
+    const data = await res.json();
+    overviewCache = data;
+    document.getElementById('region-pill').textContent = `${data.region} · Live BigQuery`;
+
+    const byName = Object.fromEntries((data.tables || []).map(t => [t.table_name, t]));
+    document.getElementById('ov-roads').textContent = (byName.sg_roads_rail?.row_count || 0).toLocaleString();
+    document.getElementById('ov-places').textContent = (byName.sg_places?.row_count || 0).toLocaleString();
+    document.getElementById('ov-hubs').textContent = (byName.sg_transit_hubs?.row_count || 0).toLocaleString();
+
+    const sel = document.getElementById('act2-hub');
+    sel.innerHTML = (data.hubs || []).map(h =>
+      `<option value="${h.hub_name}" ${h.hub_name === 'Jurong East MRT' ? 'selected' : ''}>${h.hub_name} (${h.corridor_zone})</option>`
+    ).join('');
+  }
+
+  async function runAct1() {
+    setLoading(true, 'Querying Singapore road & rail backbone in BigQuery...');
+    try {
+      const mode = document.getElementById('act1-mode').value;
+      const res = await fetch(`/api/act/1?mode=${encodeURIComponent(mode)}`);
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.detail || 'Act 1 failed');
+      renderResult(data, 1);
+    } catch (e) {
+      alert(e.message);
+    } finally { setLoading(false); }
+  }
+
+  async function runAct2() {
+    setLoading(true, 'Running ST_DWITHIN + ST_BUFFER catchment join in BigQuery...');
+    try {
+      const hub = document.getElementById('act2-hub').value || 'Jurong East MRT';
+      const radius = document.getElementById('act2-radius').value || 500;
+      const res = await fetch(`/api/act/2?hub=${encodeURIComponent(hub)}&radius_m=${radius}`);
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.detail || 'Act 2 failed');
+      renderResult(data, 2);
+    } catch (e) {
+      alert(e.message);
+    } finally { setLoading(false); }
+  }
+
+  async function runAct3() {
+    setLoading(true, 'Computing privacy-safe S2 grid aggregation in BigQuery...');
+    try {
+      const zone = document.getElementById('act3-zone').value;
+      const minK = document.getElementById('act3-k').value;
+      const res = await fetch(`/api/act/3?zone=${encodeURIComponent(zone)}&min_k=${minK}`);
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.detail || 'Act 3 failed');
+      renderResult(data, 3);
+    } catch (e) {
+      alert(e.message);
+    } finally { setLoading(false); }
+  }
+
+  function usePrompt(q) {
+    document.getElementById('ask-input').value = q;
+    selectAct(4);
+    runAct4();
+  }
+
+  async function runAct4() {
+    const q = document.getElementById('ask-input').value.trim();
+    if (!q) {
+      usePrompt('Show all 10 Singapore transit hubs with their 500m catchment rings ranked by amenities_within_500m');
+      return;
+    }
+    setLoading(true, 'Gemini synthesizing spatial SQL -> dry-run gate -> executing live BigQuery...');
+    try {
+      const res = await fetch('/api/ask', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ question: q })
+      });
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.detail || 'Agent query failed');
+      renderResult(data, 4);
+    } catch (e) {
+      alert(e.message);
+    } finally { setLoading(false); }
+  }
+
+  function toggleXray() {
+    const d = document.getElementById('xray-drawer');
+    d.classList.toggle('collapsed');
+    document.getElementById('xray-toggle-label').textContent =
+      d.classList.contains('collapsed') ? '▲ Expand' : '▼ Collapse';
+  }
+
+  function switchXrayTab(tab) {
+    document.getElementById('tab-btn-sql').classList.toggle('active', tab === 'sql');
+    document.getElementById('tab-btn-table').classList.toggle('active', tab === 'table');
+    document.getElementById('xray-sql').classList.toggle('active', tab === 'sql');
+    document.getElementById('xray-table').classList.toggle('active', tab === 'table');
+    document.getElementById('xray-drawer').classList.remove('collapsed');
+  }
+
+  function copySql() {
+    if (!lastSql) return;
+    navigator.clipboard.writeText(lastSql);
+    setLoading(true, 'Copied live SQL — paste directly into BigQuery Studio or Geo Viz!');
+    setTimeout(() => setLoading(false), 1800);
+  }
+
+  function openOverviewModal() {
+    if (!overviewCache) return;
+    document.getElementById('modal-meta-grid').innerHTML = `
+      <div class="meta-box"><b>Data Source</b>${overviewCache.source}</div>
+      <div class="meta-box"><b>Dataset &amp; Region</b><code>${overviewCache.dataset}</code> (${overviewCache.region})</div>
+      <div class="meta-box"><b>Layered Architecture</b>${overviewCache.architecture}</div>
+      <div class="meta-box"><b>Geographic Coverage</b>${overviewCache.bounding_box}</div>
+    `;
+    const rows = overviewCache.tables || [];
+    document.getElementById('modal-tables').innerHTML =
+      '<thead><tr><th>Table / View</th><th>Type</th><th>Rows</th><th>Size (MB)</th><th>Clustered By</th><th>Description</th></tr></thead>' +
+      '<tbody>' + rows.map(r => `
+        <tr>
+          <td><code>${r.table_name}</code></td>
+          <td>${r.table_type}</td>
+          <td>${r.table_type === 'VIEW' ? 'Virtual' : r.row_count.toLocaleString()}</td>
+          <td>${r.table_type === 'VIEW' ? '0.00' : r.size_mb.toFixed(2)}</td>
+          <td><code>${r.clustered_by}</code></td>
+          <td>${r.description}</td>
+        </tr>`).join('') + '</tbody>';
+    document.getElementById('overview-modal').classList.add('open');
+  }
+
+  function closeOverviewModal() {
+    document.getElementById('overview-modal').classList.remove('open');
+  }
+
+  window.addEventListener('DOMContentLoaded', async () => {
+    initMap();
+    await loadOverview();
+    await runAct1();
+  });
+</script>
+</body>
+</html>
