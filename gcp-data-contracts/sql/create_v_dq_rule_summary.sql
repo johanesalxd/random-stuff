@@ -1,12 +1,12 @@
 -- =============================================================================
--- SGX Data Contracts: Canonical 10-Column Quality Rule Summary View
--- View: ${PROJECT_ID}.sgx_market_data.v_dq_rule_summary
+-- ACX Data Contracts: Canonical 10-Column Quality Rule Summary View
+-- View: ${PROJECT_ID}.acx_market_data.v_dq_rule_summary
 -- Implements canonical reporting abstraction on top of dq_export_results
 -- Columns: job_id, execution_date, data_source, rule_name, dimension,
 --          rule_type, passed, evaluated_records_count, null_count, pass_ratio
 -- =============================================================================
 
-CREATE OR REPLACE VIEW `${PROJECT_ID}.sgx_market_data.v_dq_rule_summary` AS
+CREATE OR REPLACE VIEW `${PROJECT_ID}.acx_market_data.v_dq_rule_summary` AS
 SELECT
   data_quality_job_id AS job_id,
   DATE(job_start_time) AS execution_date,
@@ -25,4 +25,4 @@ SELECT
     ),
     4
   ) AS pass_ratio
-FROM `${PROJECT_ID}.sgx_market_data.dq_export_results`;
+FROM `${PROJECT_ID}.acx_market_data.dq_export_results`;

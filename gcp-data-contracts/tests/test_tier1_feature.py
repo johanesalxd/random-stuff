@@ -55,7 +55,7 @@ class TestFeature1ODCSContract(unittest.TestCase):
         self.assertIn("status", data, "Missing contract status")
 
     def test_1_3_odcs_schema_properties_completeness(self):
-        """Validates all 8 required SGX equity trade fields are defined with schema metadata."""
+        """Validates all 8 required ACX equity trade fields are defined with schema metadata."""
         if not self.contract_path.exists():
             self.skipTest("contract.odcs.yaml not yet present")
         with open(self.contract_path, "r", encoding="utf-8") as f:
@@ -135,7 +135,7 @@ class TestFeature2ContractCompiler(unittest.TestCase):
 
     def setUp(self):
         self.compiler_path = CompilerRunner.compiler_path()
-        self.temp_dir = Path(tempfile.mkdtemp(prefix="sgx_e2e_compiler_"))
+        self.temp_dir = Path(tempfile.mkdtemp(prefix="acx_e2e_compiler_"))
 
     def tearDown(self):
         shutil.rmtree(self.temp_dir, ignore_errors=True)
@@ -182,9 +182,9 @@ class TestFeature2ContractCompiler(unittest.TestCase):
             self.skipTest("compile_contract.py or contract.odcs.yaml not yet present")
 
         custom_sql = self.temp_dir / "substituted_ddl.sql"
-        proj = "sgx-prod-prj-2026"
+        proj = "acx-prod-prj-2026"
         ds = "market_data_sg"
-        tbl = "sgx_trades_table"
+        tbl = "acx_trades_table"
 
         proc = CompilerRunner.run([
             "--sql-out", str(custom_sql),
@@ -259,7 +259,7 @@ class TestFeature3AvroSchema(unittest.TestCase):
 
         self.assertEqual(data.get("type"), "record", "Top-level Avro type must be 'record'")
         self.assertEqual(data.get("name"), "TradeEvent", "Record name must be 'TradeEvent'")
-        self.assertEqual(data.get("namespace"), "com.sgx.equity", "Record namespace must be 'com.sgx.equity'")
+        self.assertEqual(data.get("namespace"), "com.acx.equity", "Record namespace must be 'com.acx.equity'")
 
     def test_3_3_avro_primitive_fields(self):
         """Validates all 8 trade fields are defined with correct Avro primitive types."""

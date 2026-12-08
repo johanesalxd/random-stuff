@@ -28,7 +28,7 @@ from tests.test_helpers import (
     CompilerRunner,
     DataplexSpecEvaluator,
     PubSubSchemaOracle,
-    SGXTradeFixtures,
+    ACXTradeFixtures,
 )
 
 
@@ -45,7 +45,7 @@ class TestCHAL1AvroUnionsAndFlatJson(unittest.TestCase):
         """Verifies trade_event_v1.avsc does NOT contain Avro union types (['null', ...])."""
         self.assertEqual(self.schema.get("type"), "record")
         self.assertEqual(self.schema.get("name"), "TradeEvent")
-        self.assertEqual(self.schema.get("namespace"), "com.sgx.equity")
+        self.assertEqual(self.schema.get("namespace"), "com.acx.equity")
 
         for field in self.schema["fields"]:
             fname = field["name"]
@@ -73,31 +73,31 @@ class TestCHAL1AvroUnionsAndFlatJson(unittest.TestCase):
         test_payloads = [
             {
                 "trade_id": "TR-FLAT-001",
-                "instrument_code": "D05.SI",
+                "instrument_code": "Q04.XA",
                 "price": 35.80,
                 "volume": 5000,
-                "buyer_id": "BROKER_DBS_01",
-                "seller_id": "BROKER_OCBC_02",
+                "buyer_id": "BROKER_BKA_01",
+                "seller_id": "BROKER_BKB_02",
                 "trade_timestamp": "2026-09-14T02:08:00Z",
                 "trade_status": "EXECUTED",
             },
             {
                 "trade_id": "TR-FLAT-002",
-                "instrument_code": "Z74.SI",
+                "instrument_code": "Q09.XA",
                 "price": 3.12,
                 "volume": 10000,
-                "buyer_id": "BROKER_UOB_01",
-                "seller_id": "BROKER_DBS_02",
+                "buyer_id": "BROKER_BKC_01",
+                "seller_id": "BROKER_BKA_02",
                 "trade_timestamp": "2026-09-14T02:08:00Z",
                 "trade_status": "CANCELLED",
             },
             {
                 "trade_id": "TR-FLAT-003",
-                "instrument_code": "O39.SI",
+                "instrument_code": "Q07.XA",
                 "price": 15.40,
                 "volume": 100,
-                "buyer_id": "BROKER_CITI_01",
-                "seller_id": "BROKER_SCB_01",
+                "buyer_id": "BROKER_BKD_01",
+                "seller_id": "BROKER_BKE_01",
                 "trade_timestamp": "2026-09-14T02:08:00Z",
                 "trade_status": "AMENDED",
             },
@@ -137,11 +137,11 @@ class TestCHAL2UnauthorizedEnumStatus(unittest.TestCase):
         self.avro_path = PROJECT_ROOT / "schemas" / "trade_event_v1.avsc"
         self.base_trade = {
             "trade_id": "TR-ENUM-TEST-001",
-            "instrument_code": "D05.SI",
+            "instrument_code": "Q04.XA",
             "price": 35.80,
             "volume": 5000,
-            "buyer_id": "BROKER_DBS_01",
-            "seller_id": "BROKER_OCBC_02",
+            "buyer_id": "BROKER_BKA_01",
+            "seller_id": "BROKER_BKB_02",
             "trade_timestamp": "2026-09-14T02:08:00Z",
             "trade_status": "EXECUTED",
         }
@@ -364,11 +364,11 @@ class TestAdversarialFuzzingAndStress(unittest.TestCase):
 
         base_valid = {
             "trade_id": "TR-FUZZ-BASE",
-            "instrument_code": "D05.SI",
+            "instrument_code": "Q04.XA",
             "price": 35.80,
             "volume": 5000,
-            "buyer_id": "BROKER_DBS_01",
-            "seller_id": "BROKER_OCBC_02",
+            "buyer_id": "BROKER_BKA_01",
+            "seller_id": "BROKER_BKB_02",
             "trade_timestamp": "2026-09-14T02:08:00Z",
             "trade_status": "EXECUTED",
         }
@@ -426,11 +426,11 @@ class TestAdversarialFuzzingAndStress(unittest.TestCase):
 
         base_valid = {
             "trade_id": "TR-SQLI-TEST",
-            "instrument_code": "D05.SI",
+            "instrument_code": "Q04.XA",
             "price": 35.80,
             "volume": 5000,
-            "buyer_id": "BROKER_DBS_01",
-            "seller_id": "BROKER_OCBC_02",
+            "buyer_id": "BROKER_BKA_01",
+            "seller_id": "BROKER_BKB_02",
             "trade_timestamp": "2026-09-14T02:08:00Z",
             "trade_status": "EXECUTED",
         }
@@ -497,11 +497,11 @@ class TestProducerAdversarialStress(unittest.TestCase):
 
     def test_chal_m2_generator_1000_scale_properties(self):
         """Generates 1000 valid trades and verifies uniqueness, anti-wash trading, positive price, and ISO timestamps."""
-        from scripts.publish_events import generate_valid_trades, SGX_INSTRUMENTS, LOT_SIZES
+        from scripts.publish_events import generate_valid_trades, ACX_INSTRUMENTS, LOT_SIZES
 
         trades = generate_valid_trades(1000)
         self.assertEqual(len(trades), 1000)
-        valid_tickers = {inst["ticker"] for inst in SGX_INSTRUMENTS}
+        valid_tickers = {inst["ticker"] for inst in ACX_INSTRUMENTS}
         trade_ids = set()
 
         for idx, t in enumerate(trades):
@@ -515,7 +515,7 @@ class TestProducerAdversarialStress(unittest.TestCase):
             # 3. Valid ISO-8601 UTC timestamp
             dt = datetime.strptime(t["trade_timestamp"], "%Y-%m-%dT%H:%M:%SZ")
             self.assertIsNotNone(dt)
-            # 4. Valid SGX counter
+            # 4. Valid ACX counter
             self.assertIn(t["instrument_code"], valid_tickers)
             # 5. Unique trade_id
             self.assertNotIn(t["trade_id"], trade_ids)

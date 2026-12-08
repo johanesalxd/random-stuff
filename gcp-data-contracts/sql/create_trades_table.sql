@@ -1,12 +1,12 @@
--- SGX Equity Trades Table DDL
+-- ACX Equity Trades Table DDL
 -- Generated deterministically by compile_contract.py from contract.odcs.yaml
 -- Governed by Open Data Contract Standard (ODCS) v3.0.0
 
-CREATE TABLE IF NOT EXISTS `${PROJECT_ID}.sgx_market_data.equity_trades`
+CREATE TABLE IF NOT EXISTS `${PROJECT_ID}.acx_market_data.equity_trades`
 (
   trade_id STRING NOT NULL OPTIONS(description="Unique trade execution identifier"),
-  instrument_code STRING NOT NULL OPTIONS(description="SGX security ticker symbol (e.g. D05.SI, Z74.SI)"),
-  price NUMERIC NOT NULL OPTIONS(description="Execution trade price in SGD"),
+  instrument_code STRING NOT NULL OPTIONS(description="ACX security ticker symbol (e.g. Q04.XA, Q09.XA)"),
+  price NUMERIC NOT NULL OPTIONS(description="Execution trade price in XTS"),
   volume INT64 NOT NULL OPTIONS(description="Number of shares executed"),
   buyer_id STRING NOT NULL OPTIONS(description="Clearing participant ID of purchasing broker"),
   seller_id STRING NOT NULL OPTIONS(description="Clearing participant ID of selling broker"),
@@ -22,5 +22,5 @@ CREATE TABLE IF NOT EXISTS `${PROJECT_ID}.sgx_market_data.equity_trades`
 PARTITION BY DATE(trade_timestamp)
 CLUSTER BY instrument_code, trade_status
 OPTIONS(
-  description="Real-time and historical equity trade executions on the Singapore Exchange (governed by ODCS contract)"
+  description="Real-time and historical equity trade executions on the Acme Exchange (governed by ODCS contract)"
 );

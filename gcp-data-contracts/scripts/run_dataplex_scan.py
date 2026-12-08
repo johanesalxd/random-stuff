@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """
-SGX Data Contracts: Dataplex Auto Data Quality Scan Runner & Scorecard Reporter.
+ACX Data Contracts: Dataplex Auto Data Quality Scan Runner & Scorecard Reporter.
 
 Orchestrates Google Cloud Dataplex Auto Data Quality scan execution, job polling,
 and multi-tier executive scorecard reporting against BigQuery export tables.
@@ -12,7 +12,7 @@ Features:
   2. Offline / Dry-Run Simulation: Validates SQL and Dataplex YAML contract specs,
      evaluates simulated/injected trade events, and generates executive scorecards
      without requiring remote GCP resources.
-- Scorecard Reporting (Governed by MAS TRM Section 8 & ODCS v3.0):
+- Scorecard Reporting (Governed by TRM Guidelines Section 8 & ODCS v3.0):
   * Query 1: Executive KPI Dashboard (overall score %, per-dimension scores, RAG status).
   * Query 2: Dimension-Level Quality Breakdown matrix.
   * Query 3: SLA Violation Incident Report & Forensics Drill-down.
@@ -20,8 +20,8 @@ Features:
 CLI Flags:
   --project-id    Google Cloud Project ID
   --location      Dataplex region (default: asia-southeast1)
-  --datascan-id   Dataplex DataScan resource ID (default: sgx-equity-trades-dq)
-  --dataset       BigQuery dataset ID (default: sgx_market_data)
+  --datascan-id   Dataplex DataScan resource ID (default: acx-equity-trades-dq)
+  --dataset       BigQuery dataset ID (default: acx_market_data)
   --table         BigQuery target table ID (default: equity_trades)
   --mode          Execution mode: {run, poll, scorecard, dry-run} (default: dry-run)
   --job-id        Optional DataScan job ID (for poll mode)
@@ -180,23 +180,23 @@ class OfflineSimulationEngine:
         self.spec_file = spec_file
 
     def generate_synthetic_dataset(self) -> Tuple[List[Dict[str, Any]], Dict[str, str]]:
-        """Generates realistic SGX equity trade batch containing controlled SLA violations."""
+        """Generates realistic ACX equity trade batch containing controlled SLA violations."""
         now = datetime.now(timezone.utc)
         records = []
         violation_tags = {}
 
         # 1. Ten conforming trade records
         instruments = [
-            ("D05.SI", 35.80, "BROKER_DBS_01", "BROKER_OCBC_02"),
-            ("Z74.SI", 3.12, "BROKER_UOB_01", "BROKER_DBS_02"),
-            ("O39.SI", 15.40, "BROKER_CITI_01", "BROKER_SCB_01"),
-            ("U11.SI", 32.10, "BROKER_HSBC_01", "BROKER_MAYBANK_01"),
-            ("F34.SI", 3.05, "BROKER_DBS_03", "BROKER_UOB_02"),
-            ("C38U.SI", 1.95, "BROKER_OCBC_03", "BROKER_CITI_02"),
-            ("BN4.SI", 7.85, "BROKER_SCB_02", "BROKER_HSBC_02"),
-            ("BS6.SI", 1.15, "BROKER_MAYBANK_02", "BROKER_DBS_01"),
-            ("A17U.SI", 2.80, "BROKER_UOB_03", "BROKER_OCBC_01"),
-            ("G13.SI", 0.98, "BROKER_CITI_03", "BROKER_SCB_03"),
+            ("Q04.XA", 35.80, "BROKER_BKA_01", "BROKER_BKB_02"),
+            ("Q09.XA", 3.12, "BROKER_BKC_01", "BROKER_BKA_02"),
+            ("Q07.XA", 15.40, "BROKER_BKD_01", "BROKER_BKE_01"),
+            ("Q08.XA", 32.10, "BROKER_BKF_01", "BROKER_BKG_01"),
+            ("Q05.XA", 3.05, "BROKER_BKA_03", "BROKER_BKC_02"),
+            ("Q002.XA", 1.95, "BROKER_BKB_03", "BROKER_BKD_02"),
+            ("Q01.XA", 7.85, "BROKER_BKE_02", "BROKER_BKF_02"),
+            ("Q02.XA", 1.15, "BROKER_BKG_02", "BROKER_BKA_01"),
+            ("Q001.XA", 2.80, "BROKER_BKC_03", "BROKER_BKB_01"),
+            ("Q06.XA", 0.98, "BROKER_BKD_03", "BROKER_BKE_03"),
         ]
         for i, (ticker, price, buyer, seller) in enumerate(instruments):
             trade_id = f"TR-CONF-{i+1:03d}"
@@ -210,7 +210,7 @@ class OfflineSimulationEngine:
                 "seller_id": seller,
                 "trade_timestamp": event_ts,
                 "trade_status": "EXECUTED" if i != 3 else "AMENDED",
-                "subscription_name": "sgx-equity-trades-bq-sub",
+                "subscription_name": "acx-equity-trades-bq-sub",
                 "message_id": f"msg-{i+1:04d}",
                 "publish_time": event_ts,
                 "attributes": "{}"
@@ -222,14 +222,14 @@ class OfflineSimulationEngine:
         stale_ts = (now - timedelta(hours=4.5)).replace(microsecond=0).isoformat()
         records.append({
             "trade_id": stale_id,
-            "instrument_code": "D05.SI",
+            "instrument_code": "Q04.XA",
             "price": 35.80,
             "volume": 2500,
-            "buyer_id": "BROKER_DBS_01",
-            "seller_id": "BROKER_OCBC_02",
+            "buyer_id": "BROKER_BKA_01",
+            "seller_id": "BROKER_BKB_02",
             "trade_timestamp": stale_ts,
             "trade_status": "EXECUTED",
-            "subscription_name": "sgx-equity-trades-bq-sub",
+            "subscription_name": "acx-equity-trades-bq-sub",
             "message_id": "msg-viol-01",
             "publish_time": now.replace(microsecond=0).isoformat(),
             "attributes": "{}"
@@ -240,14 +240,14 @@ class OfflineSimulationEngine:
         neg_price_id = "TR-VIOL-PRICE-002"
         records.append({
             "trade_id": neg_price_id,
-            "instrument_code": "Z74.SI",
+            "instrument_code": "Q09.XA",
             "price": -12.50,
             "volume": 500,
-            "buyer_id": "BROKER_UOB_01",
-            "seller_id": "BROKER_DBS_02",
+            "buyer_id": "BROKER_BKC_01",
+            "seller_id": "BROKER_BKA_02",
             "trade_timestamp": now.replace(microsecond=0).isoformat(),
             "trade_status": "EXECUTED",
-            "subscription_name": "sgx-equity-trades-bq-sub",
+            "subscription_name": "acx-equity-trades-bq-sub",
             "message_id": "msg-viol-02",
             "publish_time": now.replace(microsecond=0).isoformat(),
             "attributes": "{}"
@@ -258,14 +258,14 @@ class OfflineSimulationEngine:
         zero_vol_id = "TR-VIOL-VOL-003"
         records.append({
             "trade_id": zero_vol_id,
-            "instrument_code": "O39.SI",
+            "instrument_code": "Q07.XA",
             "price": 15.40,
             "volume": 0,
-            "buyer_id": "BROKER_CITI_01",
-            "seller_id": "BROKER_SCB_01",
+            "buyer_id": "BROKER_BKD_01",
+            "seller_id": "BROKER_BKE_01",
             "trade_timestamp": now.replace(microsecond=0).isoformat(),
             "trade_status": "EXECUTED",
-            "subscription_name": "sgx-equity-trades-bq-sub",
+            "subscription_name": "acx-equity-trades-bq-sub",
             "message_id": "msg-viol-03",
             "publish_time": now.replace(microsecond=0).isoformat(),
             "attributes": "{}"
@@ -276,14 +276,14 @@ class OfflineSimulationEngine:
         wash_id = "TR-VIOL-WASH-004"
         records.append({
             "trade_id": wash_id,
-            "instrument_code": "U11.SI",
+            "instrument_code": "Q08.XA",
             "price": 32.10,
             "volume": 10000,
             "buyer_id": "WASH_BROKER_999",
             "seller_id": "WASH_BROKER_999",
             "trade_timestamp": now.replace(microsecond=0).isoformat(),
             "trade_status": "EXECUTED",
-            "subscription_name": "sgx-equity-trades-bq-sub",
+            "subscription_name": "acx-equity-trades-bq-sub",
             "message_id": "msg-viol-04",
             "publish_time": now.replace(microsecond=0).isoformat(),
             "attributes": "{}"
@@ -422,7 +422,7 @@ class OfflineSimulationEngine:
         fresh_score = calc_dim("FRESHNESS")
         integ_score = calc_dim("INTEGRITY")
 
-        # MAS TRM RAG status logic matching Query 1
+        # TRM Guidelines RAG status logic matching Query 1
         if failed_rules == 0:
             rag_status = "GREEN (100% SLA Compliant)"
         elif integ_score < 100.0:
@@ -583,8 +583,8 @@ def print_scorecard_presentation(scorecard: ExecutiveScorecard) -> None:
     """Renders the complete 3-query executive scorecard to terminal."""
     print("")
     print(f"{BOLD}{CYAN}================================================================================{RESET}")
-    print(f"{BOLD}{CYAN}   SGX DATA CONTRACTS: EXECUTIVE DATA QUALITY SCORECARD                         {RESET}")
-    print(f"{BOLD}{CYAN}   Governed by Open Data Contract Standard (ODCS) & MAS TRM Guidelines          {RESET}")
+    print(f"{BOLD}{CYAN}   ACX DATA CONTRACTS: EXECUTIVE DATA QUALITY SCORECARD                         {RESET}")
+    print(f"{BOLD}{CYAN}   Governed by Open Data Contract Standard (ODCS) & TRM Guidelines Guidelines          {RESET}")
     print(f"{BOLD}{CYAN}================================================================================{RESET}")
 
     # --------------------------------------------------------------------------
@@ -716,7 +716,7 @@ def validate_sql_files(project_id: str, dataset_id: str) -> None:
 
 def parse_args() -> argparse.Namespace:
     parser = argparse.ArgumentParser(
-        description="SGX Data Contracts: Dataplex Auto Data Quality Scan Runner & Scorecard Reporter",
+        description="ACX Data Contracts: Dataplex Auto Data Quality Scan Runner & Scorecard Reporter",
         formatter_class=argparse.RawDescriptionHelpFormatter,
         epilog="""
 Examples:
@@ -748,14 +748,14 @@ Examples:
     parser.add_argument(
         "--datascan-id",
         type=str,
-        default="sgx-equity-trades-dq",
-        help="Dataplex DataScan identifier (default: sgx-equity-trades-dq)"
+        default="acx-equity-trades-dq",
+        help="Dataplex DataScan identifier (default: acx-equity-trades-dq)"
     )
     parser.add_argument(
         "--dataset",
         type=str,
-        default="sgx_market_data",
-        help="BigQuery dataset ID (default: sgx_market_data)"
+        default="acx_market_data",
+        help="BigQuery dataset ID (default: acx_market_data)"
     )
     parser.add_argument(
         "--table",
@@ -908,7 +908,7 @@ def main() -> int:
         query_file = PROJECT_ROOT / "sql" / "query_executive_scorecard.sql"
         query_sql = query_file.read_text(encoding="utf-8")
         # Replace variables
-        formatted_sql = query_sql.replace("${PROJECT_ID}", project_id).replace("sgx_market_data", args.dataset)
+        formatted_sql = query_sql.replace("${PROJECT_ID}", project_id).replace("acx_market_data", args.dataset)
 
         print(f"{CYAN}>> Executing Executive Scorecard Queries on BigQuery export table...{RESET}")
         cmd = [

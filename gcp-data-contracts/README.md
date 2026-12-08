@@ -44,7 +44,7 @@ In high-throughput financial systems, data quality issues traditionally manifest
 3. **Storage Quality SLA Gate (Dataplex Auto Data Quality DataScan)**:
    Serverless quality scans evaluate batch and partition health directly against the storage layer using isolated serverless Dataplex compute. Evaluates Freshness SLAs (latency <= 2h), Completeness (non-null constraints), Range validity, and Custom SQL Business Rules (Anti-Wash Trading: `buyer_id != seller_id`).
 4. **Enterprise Governance Gate (Dataplex Knowledge Catalog)**:
-   Certifies data assets with versioned contract aspect metadata (criticality tiers, SLAs, and regulatory compliance standards like FINRA, SEC, and MAS TRM Section 8) in Knowledge Catalog.
+   Certifies data assets with versioned contract aspect metadata (criticality tiers, SLAs, and regulatory compliance standards like FINRA, SEC, and TRM Guidelines Section 8) in Knowledge Catalog.
 
 ---
 
@@ -202,7 +202,7 @@ This repository follows the [Open Data Contract Standard (ODCS) v3.0.0](https://
 * **Freshness SLA**: `trade_timestamp >= TIMESTAMP_SUB(CURRENT_TIMESTAMP(), INTERVAL 2 HOUR)`.
 * **Completeness**: `nonNullExpectation` on `trade_id`, `instrument_code`, `price`, `volume`.
 * **Validity Range**: `price > 0` and `volume > 0` with `strictMinEnabled: true`.
-* **Market Integrity (Anti-Wash Trading)**: `buyer_id != seller_id`. Enforces regulatory rules (FINRA Rule 5210 / SEC / MAS TRM) prohibiting transactions where beneficial ownership does not change.
+* **Market Integrity (Anti-Wash Trading)**: `buyer_id != seller_id`. Enforces regulatory rules (FINRA Rule 5210 / SEC / TRM Guidelines) prohibiting transactions where beneficial ownership does not change.
 
 ---
 
@@ -232,11 +232,11 @@ The producer script and lifecycle tools support interchangeable presets:
 # Default: Global Tech Stock Equities (AAPL, GOOGL, MSFT, NVDA, AMZN)
 python3 scripts/publish_events.py --mode=valid --preset=global
 
-# Singapore Exchange (SGX) Preset (D05.SI, Z74.SI, U11.SI, O39.SI, C6L.SI)
-python3 scripts/publish_events.py --mode=valid --preset=sgx
+# Acme Exchange (ACX) Preset (Q04.XA, Q09.XA, Q08.XA, Q07.XA, Q03.XA)
+python3 scripts/publish_events.py --mode=valid --preset=acx
 
-# Or run the demo with the SGX preset:
-./run_demo.sh --preset=sgx --simulated
+# Or run the demo with the ACX preset:
+./run_demo.sh --preset=acx --simulated
 ```
 
 ---
@@ -306,7 +306,7 @@ Delivering this demo to engineering leadership or regulatory stakeholders? Check
 * Slide objectives & key takeaways
 * Verbatim speaking scripts
 * Step-by-step console click paths and terminal commands
-* Anticipated regulatory and technical Q&A (FINRA, SEC, MAS TRM Section 8)
+* Anticipated regulatory and technical Q&A (FINRA, SEC, TRM Guidelines Section 8)
 
 
 ---

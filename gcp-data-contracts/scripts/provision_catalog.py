@@ -79,7 +79,7 @@ def load_catalog_configs(
 def extract_target_coordinates(contract: Dict[str, Any]) -> Tuple[str, str, str]:
     """Extracts (dataset_id, table_id, location) from contract.odcs.yaml."""
     server = contract.get("servers", {}).get("production_bigquery", {})
-    dataset_id = str(server.get("dataset", "sgx_market_data"))
+    dataset_id = str(server.get("dataset", "acx_market_data"))
     table_id = str(server.get("table", "equity_trades"))
     location = str(server.get("location", "asia-southeast1"))
     return dataset_id, table_id, location
@@ -473,7 +473,7 @@ def build_provisioning_plan(
         "data",
         {
             "frequency": "Daily",
-            "refreshTime": "09:00 SGT",
+            "refreshTime": "01:00 UTC",
             "thresholdInMinutes": 120,
             "cronSchedule": "0 */2 * * *",
         },

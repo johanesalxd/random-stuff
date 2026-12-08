@@ -1,7 +1,7 @@
-"""Shared test helpers, oracles, probes, and fixtures for SGX Data Contracts test suite.
+"""Shared test helpers, oracles, probes, and fixtures for ACX Data Contracts test suite.
 
 Provides authoritative oracles (gcloud pubsub schemas CLI wrapper), compiler runners,
-fixture generators for SGX market data, and semantic validation helpers for BigQuery
+fixture generators for ACX market data, and semantic validation helpers for BigQuery
 and Dataplex Auto Data Quality specs.
 """
 
@@ -21,12 +21,12 @@ PROJECT_ROOT = Path(__file__).resolve().parent.parent
 REFERENCE_AVRO_SCHEMA: Dict[str, Any] = {
     "type": "record",
     "name": "TradeEvent",
-    "namespace": "com.sgx.equity",
-    "doc": "SGX Real-Time Equity Trade Event Schema v1",
+    "namespace": "com.acx.equity",
+    "doc": "ACX Real-Time Equity Trade Event Schema v1",
     "fields": [
         {"name": "trade_id", "type": "string", "doc": "Unique trade execution identifier"},
-        {"name": "instrument_code", "type": "string", "doc": "SGX security ticker symbol (e.g. D05.SI, Z74.SI)"},
-        {"name": "price", "type": "double", "doc": "Execution trade price in SGD"},
+        {"name": "instrument_code", "type": "string", "doc": "ACX security ticker symbol (e.g. Q04.XA, Q09.XA)"},
+        {"name": "price", "type": "double", "doc": "Execution trade price in XTS"},
         {"name": "volume", "type": "long", "doc": "Number of shares executed"},
         {"name": "buyer_id", "type": "string", "doc": "Clearing participant ID of purchasing broker"},
         {"name": "seller_id", "type": "string", "doc": "Clearing participant ID of selling broker"},
@@ -168,8 +168,8 @@ class CompilerRunner:
         )
 
 
-class SGXTradeFixtures:
-    """Deterministic fixtures for SGX trade execution events."""
+class ACXTradeFixtures:
+    """Deterministic fixtures for ACX trade execution events."""
 
     @staticmethod
     def now_iso() -> str:
@@ -178,18 +178,18 @@ class SGXTradeFixtures:
 
     @classmethod
     def get_valid_trade_batch(cls, count: int = 10) -> List[Dict[str, Any]]:
-        """Generates a batch of valid SGX equity trade execution events."""
+        """Generates a batch of valid ACX equity trade execution events."""
         instruments = [
-            ("D05.SI", 35.80, "BROKER_DBS_01", "BROKER_OCBC_02"),
-            ("Z74.SI", 3.12, "BROKER_UOB_01", "BROKER_DBS_02"),
-            ("O39.SI", 15.40, "BROKER_CITI_01", "BROKER_SCB_01"),
-            ("U11.SI", 32.10, "BROKER_HSBC_01", "BROKER_MAYBANK_01"),
-            ("F34.SI", 3.05, "BROKER_DBS_03", "BROKER_UOB_02"),
-            ("C38U.SI", 1.95, "BROKER_OCBC_03", "BROKER_CITI_02"),
-            ("BN4.SI", 7.85, "BROKER_SCB_02", "BROKER_HSBC_02"),
-            ("BS6.SI", 1.15, "BROKER_MAYBANK_02", "BROKER_DBS_01"),
-            ("A17U.SI", 2.80, "BROKER_UOB_03", "BROKER_OCBC_01"),
-            ("G13.SI", 0.98, "BROKER_CITI_03", "BROKER_SCB_03"),
+            ("Q04.XA", 35.80, "BROKER_BKA_01", "BROKER_BKB_02"),
+            ("Q09.XA", 3.12, "BROKER_BKC_01", "BROKER_BKA_02"),
+            ("Q07.XA", 15.40, "BROKER_BKD_01", "BROKER_BKE_01"),
+            ("Q08.XA", 32.10, "BROKER_BKF_01", "BROKER_BKG_01"),
+            ("Q05.XA", 3.05, "BROKER_BKA_03", "BROKER_BKC_02"),
+            ("Q002.XA", 1.95, "BROKER_BKB_03", "BROKER_BKD_02"),
+            ("Q01.XA", 7.85, "BROKER_BKE_02", "BROKER_BKF_02"),
+            ("Q02.XA", 1.15, "BROKER_BKG_02", "BROKER_BKA_01"),
+            ("Q001.XA", 2.80, "BROKER_BKC_03", "BROKER_BKB_01"),
+            ("Q06.XA", 0.98, "BROKER_BKD_03", "BROKER_BKE_03"),
         ]
         batch: List[Dict[str, Any]] = []
         base_time = datetime.now(timezone.utc)
@@ -198,7 +198,7 @@ class SGXTradeFixtures:
             ticker, price, buyer, seller = instruments[i % len(instruments)]
             event_time = (base_time - timedelta(minutes=i * 2)).replace(microsecond=0).isoformat()
             batch.append({
-                "trade_id": f"TR-SGX-20260914-{i+1:04d}",
+                "trade_id": f"TR-ACX-20260914-{i+1:04d}",
                 "instrument_code": ticker,
                 "price": round(price + (i * 0.05), 2),
                 "volume": 1000 * (i + 1),
@@ -251,8 +251,8 @@ class SGXTradeFixtures:
         """Returns an equity trade event where buyer_id matches seller_id."""
         trade = cls.get_valid_trade_batch(1)[0]
         trade["trade_id"] = "TR-WASH-VIOLATION-001"
-        trade["buyer_id"] = "BROKER_DBS_01"
-        trade["seller_id"] = "BROKER_DBS_01"
+        trade["buyer_id"] = "BROKER_BKA_01"
+        trade["seller_id"] = "BROKER_BKA_01"
         return trade
 
     @classmethod

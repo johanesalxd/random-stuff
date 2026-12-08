@@ -58,5 +58,5 @@ rules:
       sqlExpression: buyer_id != seller_id
 postScanActions:
   bigqueryExport:
-    resultsTable: projects/${PROJECT_ID}/datasets/sgx_market_data/tables/dq_export_results
+    resultsTable: projects/${PROJECT_ID}/datasets/acx_market_data/tables/dq_export_results
 catalogPublishingEnabled: true

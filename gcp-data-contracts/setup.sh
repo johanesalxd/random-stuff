@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # ==============================================================================
-# SGX Google Cloud Data Contracts - Automated Infrastructure Provisioning
+# ACX Google Cloud Data Contracts - Automated Infrastructure Provisioning
 # Idempotent 11-Step Setup for Pub/Sub, BigQuery & Dataplex Governance
 # ==============================================================================
 set -euo pipefail
@@ -10,14 +10,14 @@ trap 'echo "[ERROR] setup.sh failed at line $LINENO" >&2' ERR
 # Default Configuration
 PROJECT_ID="${PROJECT_ID:-$(gcloud config get-value project 2>/dev/null || echo '')}"
 REGION="asia-southeast1"
-DATASET_ID="sgx_market_data"
+DATASET_ID="acx_market_data"
 TABLE_ID="equity_trades"
-TOPIC_ID="sgx-equity-trades-topic"
-SCHEMA_ID="sgx-trades-schema"
-DLQ_TOPIC_ID="sgx-equity-trades-dlq-topic"
-DLQ_SUB_ID="sgx-equity-trades-dlq-sub"
-BQ_SUB_ID="sgx-equity-trades-bq-sub"
-DATASCAN_ID="sgx-equity-trades-dq"
+TOPIC_ID="acx-equity-trades-topic"
+SCHEMA_ID="acx-trades-schema"
+DLQ_TOPIC_ID="acx-equity-trades-dlq-topic"
+DLQ_SUB_ID="acx-equity-trades-dlq-sub"
+BQ_SUB_ID="acx-equity-trades-bq-sub"
+DATASCAN_ID="acx-equity-trades-dq"
 ASPECT_TYPE_ID="data-contract-spec"
 FORCE=false
 DRY_RUN=false
@@ -28,19 +28,19 @@ show_help() {
 Usage: ./setup.sh [OPTIONS]
 
 Provisions Google Cloud Pub/Sub, BigQuery, and Dataplex Data Quality infrastructure
-for the SGX Data Contracts demonstration.
+for the ACX Data Contracts demonstration.
 
 Options:
   --project-id=ID         GCP Project ID (default: current gcloud project)
   --region=REGION         GCP Region (default: asia-southeast1)
-  --dataset=DATASET       BigQuery dataset ID (default: sgx_market_data)
+  --dataset=DATASET       BigQuery dataset ID (default: acx_market_data)
   --table=TABLE           BigQuery table ID (default: equity_trades)
-  --topic=TOPIC           Pub/Sub topic ID (default: sgx-equity-trades-topic)
-  --schema=SCHEMA         Pub/Sub schema ID (default: sgx-trades-schema)
-  --dlq-topic=DLQ_TOPIC   Dead-letter topic ID (default: sgx-equity-trades-dlq-topic)
-  --dlq-sub=DLQ_SUB       Dead-letter pull subscription ID (default: sgx-equity-trades-dlq-sub)
-  --sub=SUB               BigQuery direct subscription ID (default: sgx-equity-trades-bq-sub)
-  --datascan=SCAN         Dataplex Data Quality Scan ID (default: sgx-equity-trades-dq)
+  --topic=TOPIC           Pub/Sub topic ID (default: acx-equity-trades-topic)
+  --schema=SCHEMA         Pub/Sub schema ID (default: acx-trades-schema)
+  --dlq-topic=DLQ_TOPIC   Dead-letter topic ID (default: acx-equity-trades-dlq-topic)
+  --dlq-sub=DLQ_SUB       Dead-letter pull subscription ID (default: acx-equity-trades-dlq-sub)
+  --sub=SUB               BigQuery direct subscription ID (default: acx-equity-trades-bq-sub)
+  --datascan=SCAN         Dataplex Data Quality Scan ID (default: acx-equity-trades-dq)
   --aspect-type=ASPECT    Dataplex Aspect Type ID (default: data-contract-spec)
   --with-catalog          Also provision Dataplex Business Glossary, EntryLinks, and Data Product
   --force                 Non-interactive mode; skip manual confirmation
@@ -85,7 +85,7 @@ done
 
 if [[ -z "${PROJECT_ID}" ]]; then
   if [[ "${DRY_RUN}" == "true" ]]; then
-    PROJECT_ID="sgx-demo-project"
+    PROJECT_ID="acx-demo-project"
   else
     echo "[ERROR] PROJECT_ID is required. Pass --project-id or set gcloud project." >&2
     exit 1
@@ -93,7 +93,7 @@ if [[ -z "${PROJECT_ID}" ]]; then
 fi
 
 echo "========================================================================"
-echo "   SGX GOOGLE CLOUD DATA CONTRACTS - INFRASTRUCTURE PROVISIONING        "
+echo "   ACX GOOGLE CLOUD DATA CONTRACTS - INFRASTRUCTURE PROVISIONING        "
 echo "========================================================================"
 echo "Project ID       : ${PROJECT_ID}"
 echo "Region           : ${REGION}"
@@ -187,13 +187,13 @@ echo "   Compiling contract artifacts..."
 python3 compile_contract.py --project-id="${PROJECT_ID}" --dataset="${DATASET_ID}" --table="${TABLE_ID}"
 
 echo "   Deploying BigQuery table DDL (equity_trades)..."
-sed -e "s/\${PROJECT_ID}/${PROJECT_ID}/g" -e "s/sgx_market_data/${DATASET_ID}/g" sql/create_trades_table.sql | bq query --project_id="${PROJECT_ID}" --use_legacy_sql=false
+sed -e "s/\${PROJECT_ID}/${PROJECT_ID}/g" -e "s/acx_market_data/${DATASET_ID}/g" sql/create_trades_table.sql | bq query --project_id="${PROJECT_ID}" --use_legacy_sql=false
 
 echo "   Deploying Dataplex DQ export results table DDL..."
-sed -e "s/\${PROJECT_ID}/${PROJECT_ID}/g" -e "s/sgx_market_data/${DATASET_ID}/g" sql/create_dq_export_results_table.sql | bq query --project_id="${PROJECT_ID}" --use_legacy_sql=false
+sed -e "s/\${PROJECT_ID}/${PROJECT_ID}/g" -e "s/acx_market_data/${DATASET_ID}/g" sql/create_dq_export_results_table.sql | bq query --project_id="${PROJECT_ID}" --use_legacy_sql=false
 
 echo "   Deploying Dataplex DQ reporting view DDL..."
-sed -e "s/\${PROJECT_ID}/${PROJECT_ID}/g" -e "s/sgx_market_data/${DATASET_ID}/g" sql/create_v_dq_rule_summary.sql | bq query --project_id="${PROJECT_ID}" --use_legacy_sql=false
+sed -e "s/\${PROJECT_ID}/${PROJECT_ID}/g" -e "s/acx_market_data/${DATASET_ID}/g" sql/create_v_dq_rule_summary.sql | bq query --project_id="${PROJECT_ID}" --use_legacy_sql=false
 echo "   ✓ BigQuery dataset and tables provisioned."
 
 # Step 4: Pub/Sub Service Agent IAM Bindings
@@ -300,8 +300,8 @@ if ! gcloud dataplex datascans describe "${DATASCAN_ID}" --location="${REGION}" 
     --location="${REGION}" \
     --data-source-resource="//bigquery.googleapis.com/projects/${PROJECT_ID}/datasets/${DATASET_ID}/tables/${TABLE_ID}" \
     --data-quality-spec-file="config/dataplex_dq_spec.yaml" \
-    --description="Dataplex Auto Data Quality scan enforcing SGX Trade Contract SLAs" \
-    --display-name="SGX Equity Trades Quality Scan"
+    --description="Dataplex Auto Data Quality scan enforcing ACX Trade Contract SLAs" \
+    --display-name="ACX Equity Trades Quality Scan"
   echo "   ✓ DataScan ${DATASCAN_ID} created."
 else
   echo "   DataScan ${DATASCAN_ID} already exists. Skipping creation."
@@ -313,8 +313,8 @@ if ! gcloud dataplex aspect-types describe "${ASPECT_TYPE_ID}" --location="${REG
   gcloud dataplex aspect-types create "${ASPECT_TYPE_ID}" \
     --project="${PROJECT_ID}" \
     --location="${REGION}" \
-    --display-name="SGX Data Contract & Governance Spec" \
-    --description="Dataplex Aspect Type defining Data Contract metadata and MAS TRM Section 8 governance" \
+    --display-name="ACX Data Contract & Governance Spec" \
+    --description="Dataplex Aspect Type defining Data Contract metadata and TRM Guidelines Section 8 governance" \
     --metadata-template-file-name="config/aspect_contract_template.yaml"
   echo "   ✓ Aspect Type ${ASPECT_TYPE_ID} created."
 else
@@ -355,5 +355,5 @@ if [[ "${WITH_CATALOG}" == "true" ]]; then
 fi
 
 echo -e "\n========================================================================"
-echo "   [SUCCESS] SGX Data Contract environment setup completed successfully."
+echo "   [SUCCESS] ACX Data Contract environment setup completed successfully."
 echo "========================================================================"

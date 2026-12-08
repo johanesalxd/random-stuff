@@ -38,7 +38,7 @@ handshake:
       - id: market-surveillance
         display_name: "Market Surveillance & Anti-Wash-Trade Analytics"
         purpose: "Wash-trade surveillance (buyer_id != seller_id) and anomaly forensics"
-        sla_tier: "2-Hour Contract Freshness SLA (MAS TRM Section 8)"
+        sla_tier: "2-Hour Contract Freshness SLA (TRM Guidelines Section 8)"
       - id: clearing-risk
         display_name: "Clearing House & Settlement Risk"
         purpose: "Clearing member exposure and gross notional settlement valuation"
@@ -97,7 +97,7 @@ refresh_cadence_aspect:
   aspect_key: "dataplex-types.global.refresh-cadence"
   data:
     frequency: "Daily"
-    refreshTime: "09:00 SGT"
+    refreshTime: "01:00 UTC"
 
 # 5-Tier Contract Quality Grade Scale (A-E Nutri-Score / Extended Nutri-Grade Style)
 # Calibrated to the 9-rule Dataplex DQ specification so every grade A-E is reachable:

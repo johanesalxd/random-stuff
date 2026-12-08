@@ -104,7 +104,7 @@ style: |
 <div class="card">
 <div class="card-title">ODCS v3.0 SPECIFICATION PILLARS</div>
 
-- **Identity & Ownership:** Canonical URN (`urn:datacontract:sgx:equity_trades`), contact ownership, and domain scoping.
+- **Identity & Ownership:** Canonical URN (`urn:datacontract:acx:equity_trades`), contact ownership, and domain scoping.
 - **Physical Server Endpoints:** Declarative binding to Pub/Sub topics, schemas, and BigQuery partitioned tables.
 - **Strict Data Types:** Field constraints (`required: true`, `primaryKey: true`, logical-to-physical type mapping).
 - **Quality Assertions:** Completeness, validity ranges, allowed sets, and custom SQL financial integrity conditions.
@@ -116,7 +116,7 @@ style: |
 ```yaml
 # contract.odcs.yaml (Unified Source of Truth)
 apiVersion: 3.0.0
-id: urn:datacontract:sgx:equity_trades
+id: urn:datacontract:acx:equity_trades
 servers:
   production_pubsub: { topic: "equity-trades", ... }
   production_bigquery: { dataset: "market_data", ... }
@@ -209,7 +209,7 @@ python3 compile_contract.py --contract=contract.odcs.yaml
 <div class="card">
 <div class="card-title">FINANCIAL INTEGRITY & REGULATORY RULES</div>
 
-- **Anti-Wash Trading Assertion:** Mandated by **FINRA Rule 5210**, **SEC Rule 15c3-5**, and **MAS TRM Section 8**.
+- **Anti-Wash Trading Assertion:** Mandated by **FINRA Rule 5210**, **SEC Rule 15c3-5**, and **TRM Guidelines Section 8**.
   ```sql
   -- Evaluated inside BigQuery via Dataplex Auto DQ:
   rowCondition: "buyer_id != seller_id"
@@ -246,7 +246,7 @@ python3 compile_contract.py --contract=contract.odcs.yaml
    DATA CONTRACTS: EXECUTIVE DATA QUALITY SCORECARD
 ================================================================================
 >> Executive KPI Dashboard
-   Target:   ${PROJECT_ID}.sgx_market_data.equity_trades
+   Target:   ${PROJECT_ID}.acx_market_data.equity_trades
 +------------------------------+------------------------------------+---------------+
 | Metric / Dimension           | Evaluated Value | SLA Threshold    | Status        |
 +------------------------------+-----------------+------------------+---------------+
@@ -266,17 +266,17 @@ Data stewards can immediately run generated debug queries:
 
 - **Anti-Wash Trading Violation Inspection:**
   ```sql
-  SELECT * FROM `sgx_market_data.equity_trades`
+  SELECT * FROM `acx_market_data.equity_trades`
   WHERE buyer_id = seller_id;
   ```
 - **Freshness SLA Breach Inspection:**
   ```sql
-  SELECT * FROM `sgx_market_data.equity_trades`
+  SELECT * FROM `acx_market_data.equity_trades`
   WHERE trade_timestamp < TIMESTAMP_SUB(CURRENT_TIMESTAMP(), INTERVAL 2 HOUR);
   ```
 - **Price / Volume Invalidity Inspection:**
   ```sql
-  SELECT * FROM `sgx_market_data.equity_trades`
+  SELECT * FROM `acx_market_data.equity_trades`
   WHERE price <= 0.0 OR volume <= 0;
   ```
 </div>
@@ -296,10 +296,10 @@ Data stewards can immediately run generated debug queries:
   - Tickers: `AAPL`, `GOOGL`, `MSFT`, `NVDA`, `AMZN`
   - Clearing Brokers: `BROKER_ALPHA_01`, `BROKER_ZETA_02`
   - Currency: USD ($)
-- **`sgx` (Exchange Profile):** Singapore Exchange institutional profile:
-  - Tickers: `D05.SI`, `Z74.SI`, `U11.SI`, `O39.SI`, `C6L.SI`
-  - Clearing Brokers: `BROKER_DBS_01`, `BROKER_OCBC_02`
-  - Currency: SGD (S$)
+- **`acx` (Exchange Profile):** Acme Exchange institutional profile:
+  - Tickers: `Q04.XA`, `Q09.XA`, `Q08.XA`, `Q07.XA`, `Q03.XA`
+  - Clearing Brokers: `BROKER_BKA_01`, `BROKER_BKB_02`
+  - Currency: XTS
 </div>
 <div class="card">
 <div class="card-title">7-STAGE AUTOMATED EXECUTION</div>
@@ -308,12 +308,12 @@ Data stewards can immediately run generated debug queries:
 # 60-Second Offline Simulation (Global Default)
 ./run_demo.sh --simulated
 
-# 60-Second Offline Simulation (SGX Profile)
-./run_demo.sh --simulated --preset=sgx
+# 60-Second Offline Simulation (ACX Profile)
+./run_demo.sh --simulated --preset=acx
 
 # Live Cloud Deployment (when ready to provision)
 ./setup.sh --project-id=$PROJECT_ID
-./run_demo.sh --live --preset=sgx
+./run_demo.sh --live --preset=acx
 ./cleanup.sh --project-id=$PROJECT_ID
 ```
 
@@ -338,7 +338,7 @@ Data stewards can immediately run generated debug queries:
 </div>
 <div class="card center">
 <div class="card-title">AUDIT & REGULATORY READY</div>
-<p class="small">Built-in anti-wash trading assertions and freshness SLAs map directly to FINRA Rule 5210, SEC Rule 15c3-5, BCBS 239, and MAS TRM Section 8.</p>
+<p class="small">Built-in anti-wash trading assertions and freshness SLAs map directly to FINRA Rule 5210, SEC Rule 15c3-5, BCBS 239, and TRM Guidelines Section 8.</p>
 </div>
 </div>
 

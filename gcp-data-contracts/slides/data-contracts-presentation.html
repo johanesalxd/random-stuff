@@ -363,7 +363,7 @@ li { margin-bottom: 0.25em; }
 <div class="card">
 <div class="card-title">ODCS v3.0 SPECIFICATION PILLARS</div>
 <ul>
-<li><strong>Identity &amp; Ownership:</strong> Canonical URN (<code>urn:datacontract:sgx:equity_trades</code>), contact ownership, and domain scoping.</li>
+<li><strong>Identity &amp; Ownership:</strong> Canonical URN (<code>urn:datacontract:acx:equity_trades</code>), contact ownership, and domain scoping.</li>
 <li><strong>Physical Server Endpoints:</strong> Declarative binding to Pub/Sub topics, schemas, and BigQuery partitioned tables.</li>
 <li><strong>Strict Data Types:</strong> Field constraints (<code>required: true</code>, <code>primaryKey: true</code>, logical-to-physical type mapping).</li>
 <li><strong>Quality Assertions:</strong> Completeness, validity ranges, allowed sets, and custom SQL financial integrity conditions.</li>
@@ -374,7 +374,7 @@ li { margin-bottom: 0.25em; }
 <div class="card-title">SHIFT-LEFT COMPILER PIPELINE</div>
 <pre is="marp-pre" data-auto-scaling="downscale-only"><code class="language-yaml"><span class="hljs-comment"># contract.odcs.yaml (Unified Source of Truth)</span>
 <span class="hljs-attr">apiVersion:</span> <span class="hljs-number">3.0</span><span class="hljs-number">.0</span>
-<span class="hljs-attr">id:</span> <span class="hljs-string">urn:datacontract:sgx:equity_trades</span>
+<span class="hljs-attr">id:</span> <span class="hljs-string">urn:datacontract:acx:equity_trades</span>
 <span class="hljs-attr">servers:</span>
   <span class="hljs-attr">production_pubsub:</span> { <span class="hljs-attr">topic:</span> <span class="hljs-string">&quot;equity-trades&quot;</span>, <span class="hljs-string">...</span> }
   <span class="hljs-attr">production_bigquery:</span> { <span class="hljs-attr">dataset:</span> <span class="hljs-string">&quot;market_data&quot;</span>, <span class="hljs-string">...</span> }
@@ -897,7 +897,7 @@ li { margin-bottom: 0.25em; }
 <div class="card">
 <div class="card-title">FINANCIAL INTEGRITY & REGULATORY RULES</div>
 <ul>
-<li><strong>Anti-Wash Trading Assertion:</strong> Mandated by <strong>FINRA Rule 5210</strong>, <strong>SEC Rule 15c3-5</strong>, and <strong>MAS TRM Section 8</strong>.<pre is="marp-pre" data-auto-scaling="downscale-only"><code class="language-sql"><span class="hljs-comment">-- Evaluated inside BigQuery via Dataplex Auto DQ:</span>
+<li><strong>Anti-Wash Trading Assertion:</strong> Mandated by <strong>FINRA Rule 5210</strong>, <strong>SEC Rule 15c3-5</strong>, and <strong>TRM Guidelines Section 8</strong>.<pre is="marp-pre" data-auto-scaling="downscale-only"><code class="language-sql"><span class="hljs-comment">-- Evaluated inside BigQuery via Dataplex Auto DQ:</span>
 rowCondition: &quot;buyer_id != seller_id&quot;
 </code></pre>
 </li>
@@ -1033,7 +1033,7 @@ li { margin-bottom: 0.25em; }
    DATA CONTRACTS: EXECUTIVE DATA QUALITY SCORECARD
 ================================================================================
 &gt;&gt; Executive KPI Dashboard
-   Target:   ${PROJECT_ID}.sgx_market_data.equity_trades
+   Target:   ${PROJECT_ID}.acx_market_data.equity_trades
 +------------------------------+------------------------------------+---------------+
 | Metric / Dimension           | Evaluated Value | SLA Threshold    | Status        |
 +------------------------------+-----------------+------------------+---------------+
@@ -1050,15 +1050,15 @@ li { margin-bottom: 0.25em; }
 <div class="card-title">INSTANT FORENSICS DRILLDOWN QUERIES</div>
 <p>Data stewards can immediately run generated debug queries:</p>
 <ul>
-<li><strong>Anti-Wash Trading Violation Inspection:</strong><pre is="marp-pre" data-auto-scaling="downscale-only"><code class="language-sql"><span class="hljs-keyword">SELECT</span> <span class="hljs-operator">*</span> <span class="hljs-keyword">FROM</span> `sgx_market_data.equity_trades`
+<li><strong>Anti-Wash Trading Violation Inspection:</strong><pre is="marp-pre" data-auto-scaling="downscale-only"><code class="language-sql"><span class="hljs-keyword">SELECT</span> <span class="hljs-operator">*</span> <span class="hljs-keyword">FROM</span> `acx_market_data.equity_trades`
 <span class="hljs-keyword">WHERE</span> buyer_id <span class="hljs-operator">=</span> seller_id;
 </code></pre>
 </li>
-<li><strong>Freshness SLA Breach Inspection:</strong><pre is="marp-pre" data-auto-scaling="downscale-only"><code class="language-sql"><span class="hljs-keyword">SELECT</span> <span class="hljs-operator">*</span> <span class="hljs-keyword">FROM</span> `sgx_market_data.equity_trades`
+<li><strong>Freshness SLA Breach Inspection:</strong><pre is="marp-pre" data-auto-scaling="downscale-only"><code class="language-sql"><span class="hljs-keyword">SELECT</span> <span class="hljs-operator">*</span> <span class="hljs-keyword">FROM</span> `acx_market_data.equity_trades`
 <span class="hljs-keyword">WHERE</span> trade_timestamp <span class="hljs-operator">&lt;</span> TIMESTAMP_SUB(<span class="hljs-built_in">CURRENT_TIMESTAMP</span>(), <span class="hljs-type">INTERVAL</span> <span class="hljs-number">2</span> <span class="hljs-keyword">HOUR</span>);
 </code></pre>
 </li>
-<li><strong>Price / Volume Invalidity Inspection:</strong><pre is="marp-pre" data-auto-scaling="downscale-only"><code class="language-sql"><span class="hljs-keyword">SELECT</span> <span class="hljs-operator">*</span> <span class="hljs-keyword">FROM</span> `sgx_market_data.equity_trades`
+<li><strong>Price / Volume Invalidity Inspection:</strong><pre is="marp-pre" data-auto-scaling="downscale-only"><code class="language-sql"><span class="hljs-keyword">SELECT</span> <span class="hljs-operator">*</span> <span class="hljs-keyword">FROM</span> `acx_market_data.equity_trades`
 <span class="hljs-keyword">WHERE</span> price <span class="hljs-operator">&lt;=</span> <span class="hljs-number">0.0</span> <span class="hljs-keyword">OR</span> volume <span class="hljs-operator">&lt;=</span> <span class="hljs-number">0</span>;
 </code></pre>
 </li>
@@ -1184,11 +1184,11 @@ li { margin-bottom: 0.25em; }
 <li>Currency: USD ($)</li>
 </ul>
 </li>
-<li><strong><code>sgx</code> (Exchange Profile):</strong> Singapore Exchange institutional profile:
+<li><strong><code>acx</code> (Exchange Profile):</strong> Acme Exchange institutional profile:
 <ul>
-<li>Tickers: <code>D05.SI</code>, <code>Z74.SI</code>, <code>U11.SI</code>, <code>O39.SI</code>, <code>C6L.SI</code></li>
-<li>Clearing Brokers: <code>BROKER_DBS_01</code>, <code>BROKER_OCBC_02</code></li>
-<li>Currency: SGD (S$)</li>
+<li>Tickers: <code>Q04.XA</code>, <code>Q09.XA</code>, <code>Q08.XA</code>, <code>Q07.XA</code>, <code>Q03.XA</code></li>
+<li>Clearing Brokers: <code>BROKER_BKA_01</code>, <code>BROKER_BKB_02</code></li>
+<li>Currency: XTS</li>
 </ul>
 </li>
 </ul>
@@ -1198,12 +1198,12 @@ li { margin-bottom: 0.25em; }
 <pre is="marp-pre" data-auto-scaling="downscale-only"><code class="language-bash"><span class="hljs-comment"># 60-Second Offline Simulation (Global Default)</span>
 ./run_demo.sh --simulated
 
-<span class="hljs-comment"># 60-Second Offline Simulation (SGX Profile)</span>
-./run_demo.sh --simulated --preset=sgx
+<span class="hljs-comment"># 60-Second Offline Simulation (ACX Profile)</span>
+./run_demo.sh --simulated --preset=acx
 
 <span class="hljs-comment"># Live Cloud Deployment (when ready to provision)</span>
 ./setup.sh --project-id=<span class="hljs-variable">$PROJECT_ID</span>
-./run_demo.sh --live --preset=sgx
+./run_demo.sh --live --preset=acx
 ./cleanup.sh --project-id=<span class="hljs-variable">$PROJECT_ID</span>
 </code></pre>
 <blockquote>
@@ -1329,7 +1329,7 @@ li { margin-bottom: 0.25em; }
 </div>
 <div class="card center">
 <div class="card-title">AUDIT & REGULATORY READY</div>
-<p class="small">Built-in anti-wash trading assertions and freshness SLAs map directly to FINRA Rule 5210, SEC Rule 15c3-5, BCBS 239, and MAS TRM Section 8.</p>
+<p class="small">Built-in anti-wash trading assertions and freshness SLAs map directly to FINRA Rule 5210, SEC Rule 15c3-5, BCBS 239, and TRM Guidelines Section 8.</p>
 </div>
 </div>
 <br />

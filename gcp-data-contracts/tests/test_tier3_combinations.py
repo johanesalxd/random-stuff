@@ -23,7 +23,7 @@ from tests.test_helpers import (
     REFERENCE_AVRO_SCHEMA,
     CompilerRunner,
     PubSubSchemaOracle,
-    SGXTradeFixtures,
+    ACXTradeFixtures,
 )
 
 
@@ -33,7 +33,7 @@ class TestTier3Combinations(unittest.TestCase):
     def setUp(self):
         self.compiler_path = CompilerRunner.compiler_path()
         self.contract_path = PROJECT_ROOT / "contract.odcs.yaml"
-        self.temp_dir = Path(tempfile.mkdtemp(prefix="sgx_tier3_combinations_"))
+        self.temp_dir = Path(tempfile.mkdtemp(prefix="acx_tier3_combinations_"))
 
     def tearDown(self):
         shutil.rmtree(self.temp_dir, ignore_errors=True)
@@ -63,7 +63,7 @@ class TestTier3Combinations(unittest.TestCase):
         self.assertIn("Schema is valid", output)
 
     def test_3_2_pipeline_avro_with_valid_trade_message(self):
-        """Cross-Feature 2: Compiled Avro Schema + Valid SGX Trade JSON -> Message Oracle."""
+        """Cross-Feature 2: Compiled Avro Schema + Valid ACX Trade JSON -> Message Oracle."""
         if not PubSubSchemaOracle.is_gcloud_available():
             self.skipTest("gcloud SDK not available")
 
@@ -77,7 +77,7 @@ class TestTier3Combinations(unittest.TestCase):
         else:
             schema_source = REFERENCE_AVRO_SCHEMA
 
-        valid_trade = SGXTradeFixtures.get_valid_trade_batch(1)[0]
+        valid_trade = ACXTradeFixtures.get_valid_trade_batch(1)[0]
         exit_code, stdout, stderr = PubSubSchemaOracle.validate_message(
             schema_source, valid_trade, schema_type="AVRO", message_encoding="JSON"
         )
@@ -96,7 +96,7 @@ class TestTier3Combinations(unittest.TestCase):
         compiled_avro = PROJECT_ROOT / "schemas" / "trade_event_v1.avsc"
         schema_source = compiled_avro if compiled_avro.exists() else REFERENCE_AVRO_SCHEMA
 
-        invalid_cases = SGXTradeFixtures.get_invalid_ingress_payloads()
+        invalid_cases = ACXTradeFixtures.get_invalid_ingress_payloads()
         for case_name, bad_payload, expected_err in invalid_cases:
             with self.subTest(case=case_name):
                 exit_code, stdout, stderr = PubSubSchemaOracle.validate_message(
@@ -206,7 +206,7 @@ class TestTier3Combinations(unittest.TestCase):
             self.skipTest("compile_contract.py or contract.odcs.yaml not yet present")
 
         custom_sql = self.temp_dir / "propagated.sql"
-        test_proj = "sgx-exchange-prod-2026"
+        test_proj = "acx-exchange-prod-2026"
         test_ds = "equities_clearing"
         test_tbl = "settled_trades"
 

@@ -29,8 +29,8 @@ slides/
 | **6** | **Gate 3: Storage & DLQ** | BigQuery Storage Write API zero-ETL ingestion and automated Dead-Letter Queue (DLQ) quarantine on type mismatches. |
 | **7** | **Gate 4: In-Database SLAs** | Dataplex Auto Data Quality serverless execution: Anti-wash trading (`buyer != seller`), 2-hour freshness, range checks. |
 | **8** | **Executive Scorecard** | Real-time RAG (Red/Amber/Green) KPI dashboard, dimension breakdown, and point-and-click SQL forensics inspection queries. |
-| **9** | **Turnkey Demonstration** | Dual market presets (`--preset=global` vs `--preset=sgx`) and 60-second offline simulation (`./run_demo.sh --simulated`). |
-| **10**| **Summary & Key Takeaways**| Shift-left preventative ROI, native serverless architecture, and regulatory audit readiness (FINRA, SEC, MAS TRM). |
+| **9** | **Turnkey Demonstration** | Dual market presets (`--preset=global` vs `--preset=acx`) and 60-second offline simulation (`./run_demo.sh --simulated`). |
+| **10**| **Summary & Key Takeaways**| Shift-left preventative ROI, native serverless architecture, and regulatory audit readiness (FINRA, SEC, TRM Guidelines). |
 
 ---
 

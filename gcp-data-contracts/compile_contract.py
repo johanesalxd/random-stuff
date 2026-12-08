@@ -62,7 +62,7 @@ ODCS_TO_BQ_TYPE: Dict[str, str] = {
     "bool": "BOOL",
 }
 
-MANDATORY_SGX_COLUMNS = [
+MANDATORY_ACX_COLUMNS = [
     "trade_id",
     "instrument_code",
     "price",
@@ -153,12 +153,12 @@ class ContractModel:
         if not self.properties:
             raise ContractValidationError(f"No properties found for table '{self.table_name}'.")
 
-        # Verify presence of mandatory SGX columns
+        # Verify presence of mandatory ACX columns
         prop_names = {p.get("name") for p in self.properties}
-        missing = [col for col in MANDATORY_SGX_COLUMNS if col not in prop_names]
+        missing = [col for col in MANDATORY_ACX_COLUMNS if col not in prop_names]
         if missing:
             raise ContractValidationError(
-                f"Contract is missing mandatory SGX Equity Trade column(s): {', '.join(missing)}"
+                f"Contract is missing mandatory ACX Equity Trade column(s): {', '.join(missing)}"
             )
 
 
@@ -221,8 +221,8 @@ def compile_avro_schema(model: ContractModel) -> str:
     avro_schema = {
         "type": "record",
         "name": "TradeEvent",
-        "namespace": "com.sgx.equity",
-        "doc": "SGX Real-Time Equity Trade Event Schema v1",
+        "namespace": "com.acx.equity",
+        "doc": "ACX Real-Time Equity Trade Event Schema v1",
         "fields": fields,
     }
 
@@ -235,7 +235,7 @@ def compile_bigquery_ddl(
     """Compiles the contract model into a partitioned BigQuery DDL."""
     table_action = "CREATE OR REPLACE TABLE" if replace else "CREATE TABLE IF NOT EXISTS"
     lines = [
-        "-- SGX Equity Trades Table DDL",
+        "-- ACX Equity Trades Table DDL",
         "-- Generated deterministically by compile_contract.py from contract.odcs.yaml",
         "-- Governed by Open Data Contract Standard (ODCS) v3.0.0",
         "",
@@ -292,7 +292,7 @@ def compile_bigquery_ddl(
     lines.append("CLUSTER BY instrument_code, trade_status")
     lines.append("OPTIONS(")
     lines.append(
-        '  description="Real-time and historical equity trade executions on the Singapore Exchange (governed by ODCS contract)"'
+        '  description="Real-time and historical equity trade executions on the Acme Exchange (governed by ODCS contract)"'
     )
     lines.append(");")
     lines.append("")
@@ -496,7 +496,7 @@ def build_parser() -> argparse.ArgumentParser:
     parser.add_argument(
         "--dataset",
         type=str,
-        default="sgx_market_data",
+        default="acx_market_data",
         help="BigQuery Dataset ID.",
     )
     parser.add_argument(

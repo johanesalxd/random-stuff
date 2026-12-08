@@ -366,10 +366,10 @@
     <div class="topbar-left">
       <h1>Equities Market Execution Trades (Contract Product)</h1>
       <div class="topbar-meta">
-        <span class="pill">Contract ID: urn:datacontract:sgx:equity_trades</span>
+        <span class="pill">Contract ID: urn:datacontract:acx:equity_trades</span>
         <span class="pill">ODCS v3.0.0</span>
         <span class="pill">Dataplex Business Glossary + 16 Column EntryLinks</span>
-        <span class="pill">Dataplex Cadence Aspect: Daily (09:00 SGT) • ODCS Freshness SLA: &lt;= 2h</span>
+        <span class="pill">Dataplex Cadence Aspect: Daily (01:00 UTC) • ODCS Freshness SLA: &lt;= 2h</span>
       </div>
     </div>
     <div>
@@ -412,7 +412,7 @@
           <div id="active-grade-score" style="font-size:22px;font-weight:800;"></div>
           <div id="active-grade-label" style="font-size:12.5px;font-weight:600;color:var(--muted);"></div>
           <div style="font-size:11px;color:var(--muted);margin-top:6px;">
-            Note: 5-tier A&ndash;E scale extends Singapore HPB 4-grade (A&ndash;D) Nutri-Grade to distinguish 6/9 (D) vs &le;5/9 (E) rule breaches.
+            Note: 5-tier A&ndash;E scale extends standard 4-grade (A&ndash;D) Nutri-Grade to distinguish 6/9 (D) vs &le;5/9 (E) rule breaches.
           </div>
         </div>
         <div>
@@ -451,7 +451,7 @@
     <section class="card">
       <div class="section-title">
         <span>4. Three-Gate Defense-in-Depth &amp; Quarantine (DLQ) Payload Inspector</span>
-        <span style="font-size:12px;color:var(--muted);">Zero Data Loss &bull; Deterministic Quarantine &bull; MAS TRM Section 8 Audit Trail</span>
+        <span style="font-size:12px;color:var(--muted);">Zero Data Loss &bull; Deterministic Quarantine &bull; TRM Guidelines Section 8 Audit Trail</span>
       </div>
       <div id="quarantine-container" class="quarantine-grid"></div>
     </section>
@@ -510,7 +510,7 @@
       "business_name": "Trade Identifier",
       "column_name": "trade_id",
       "curated_score_pct": 100.0,
-      "description": "Unique trade execution identifier (e.g. TR-SGX-20260914-001) assigned deterministically by the Exchange Order Matching Engine upon order match. Required primary key; must not be null.",
+      "description": "Unique trade execution identifier (e.g. TR-ACX-20260914-001) assigned deterministically by the Exchange Order Matching Engine upon order match. Required primary key; must not be null.",
       "dq_rules": [
         "Completeness: trade_id primary key must not be null"
       ],
@@ -532,7 +532,7 @@
       "business_name": "Instrument Ticker",
       "column_name": "instrument_code",
       "curated_score_pct": 100.0,
-      "description": "Exchange-listed security ticker symbol (e.g. D05.SI, Z74.SI, O39.SI) identifying the traded equity instrument. Required field; must not be null.",
+      "description": "Exchange-listed security ticker symbol (e.g. Q04.XA, Q09.XA, Q07.XA) identifying the traded equity instrument. Required field; must not be null.",
       "dq_rules": [
         "Completeness: instrument_code ticker must not be null"
       ],
@@ -734,17 +734,17 @@
     "api_version": "3.0.0",
     "criticality_tier": "TIER_1_CRITICAL",
     "curated_view": "equity_trades_curated",
-    "dataset": "sgx_market_data",
+    "dataset": "acx_market_data",
     "domain": "equities_market",
     "freshness_sla_hours": 2,
-    "id": "urn:datacontract:sgx:equity_trades",
+    "id": "urn:datacontract:acx:equity_trades",
     "location": "asia-southeast1",
     "raw_table": "equity_trades",
     "refresh_cadence": {
       "frequency": "Daily",
-      "refreshTime": "09:00 SGT"
+      "refreshTime": "01:00 UTC"
     },
-    "regulatory_standard": "MAS TRM Section 8",
+    "regulatory_standard": "TRM Guidelines Section 8",
     "status": "active",
     "version": "1.0.0"
   },
@@ -787,7 +787,7 @@
           "display_name": "Market Surveillance \u0026 Anti-Wash-Trade Analytics",
           "id": "market-surveillance",
           "purpose": "Wash-trade surveillance (buyer_id != seller_id) and anomaly forensics",
-          "sla_tier": "2-Hour Contract Freshness SLA (MAS TRM Section 8)"
+          "sla_tier": "2-Hour Contract Freshness SLA (TRM Guidelines Section 8)"
         },
         {
           "display_name": "Clearing House \u0026 Settlement Risk",
@@ -983,7 +983,7 @@
         }
       ],
       "subtitle": "Contract-enforced analytical view (10 certified rows passing all 9 predicates + 2 derived columns)",
-      "table_fqn": "sgx_market_data.equity_trades_curated",
+      "table_fqn": "acx_market_data.equity_trades_curated",
       "title": "Curated Contract View (Consumer Certified)",
       "total_rules": 9
     },
@@ -1131,7 +1131,7 @@
         }
       ],
       "subtitle": "Unfiltered Pub/Sub Storage Write API ingress table (14 evaluated rows: 10 conforming + 4 injected anomalies)",
-      "table_fqn": "sgx_market_data.equity_trades",
+      "table_fqn": "acx_market_data.equity_trades",
       "title": "Raw Landing Table (Zero-ETL Stream)",
       "total_rules": 9
     }
@@ -1140,17 +1140,17 @@
     {
       "disposition": "HTTP 400 INVALID_ARGUMENT (Blocked at Ingress)",
       "gate": "Gate 1 \u2014 Pub/Sub Wire Schema Enforcement",
-      "instrument_code": "D05.SI",
-      "payload_json": "{\n  \"trade_id\": \"TR-MALFORMED-WIRE-001\",\n  \"instrument_code\": \"D05.SI\",\n  \"price\": \"INVALID_PRICE_STRING\",\n  \"volume\": 1000\n}",
+      "instrument_code": "Q04.XA",
+      "payload_json": "{\n  \"trade_id\": \"TR-MALFORMED-WIRE-001\",\n  \"instrument_code\": \"Q04.XA\",\n  \"price\": \"INVALID_PRICE_STRING\",\n  \"volume\": 1000\n}",
       "rule_triggered": "Avro Schema Contract (schemas/trade_event_v1.avsc)",
       "summary": "Upstream publisher attempted to send string 'INVALID_PRICE' for numeric field `price` and omitted required `buyer_id`. Blocked before reaching BigQuery.",
       "trade_id": "TR-MALFORMED-WIRE-001"
     },
     {
-      "disposition": "Routed to Dead-Letter Topic (sgx-equity-trades-dlq-topic)",
+      "disposition": "Routed to Dead-Letter Topic (acx-equity-trades-dlq-topic)",
       "gate": "Gate 2 \u2014 BigQuery Direct Subscription DLQ Routing",
-      "instrument_code": "Z74.SI",
-      "payload_json": "{\n  \"trade_id\": \"TR-DLQ-OVERFLOW-002\",\n  \"instrument_code\": \"Z74.SI\",\n  \"price\": 31.25,\n  \"volume\": 500,\n  \"buyer_id\": \"BROKER_UOB_01\",\n  \"seller_id\": \"BROKER_DBS_02\",\n  \"trade_timestamp\": \"NOT_A_UTC_TIMESTAMP\",\n  \"trade_status\": \"EXECUTED\"\n}",
+      "instrument_code": "Q09.XA",
+      "payload_json": "{\n  \"trade_id\": \"TR-DLQ-OVERFLOW-002\",\n  \"instrument_code\": \"Q09.XA\",\n  \"price\": 31.25,\n  \"volume\": 500,\n  \"buyer_id\": \"BROKER_BKC_01\",\n  \"seller_id\": \"BROKER_BKA_02\",\n  \"trade_timestamp\": \"NOT_A_UTC_TIMESTAMP\",\n  \"trade_status\": \"EXECUTED\"\n}",
       "rule_triggered": "BigQuery Storage Write API Type / Constraint Mismatch",
       "summary": "Unparseable timestamp format (`NOT_A_UTC_TIMESTAMP`) rejected by BigQuery table schema and preserved in DLQ with zero data loss.",
       "trade_id": "TR-DLQ-OVERFLOW-002"
@@ -1158,8 +1158,8 @@
     {
       "disposition": "Excluded from Curated Contract View (Flagged in Raw Table)",
       "gate": "Gate 3 \u2014 Dataplex Auto DQ \u0026 Curated View Filter",
-      "instrument_code": "U11.SI",
-      "payload_json": "{\n  \"wash_trade_anomaly\": {\n    \"trade_id\": \"TR-VIOL-WASH-004\",\n    \"instrument_code\": \"U11.SI\",\n    \"price\": 32.1,\n    \"volume\": 10000,\n    \"buyer_id\": \"WASH_BROKER_999\",\n    \"seller_id\": \"WASH_BROKER_999\"\n  },\n  \"negative_price_anomaly\": {\n    \"trade_id\": \"TR-VIOL-PRICE-002\",\n    \"instrument_code\": \"Z74.SI\",\n    \"price\": -12.5,\n    \"volume\": 500\n  }\n}",
+      "instrument_code": "Q08.XA",
+      "payload_json": "{\n  \"wash_trade_anomaly\": {\n    \"trade_id\": \"TR-VIOL-WASH-004\",\n    \"instrument_code\": \"Q08.XA\",\n    \"price\": 32.1,\n    \"volume\": 10000,\n    \"buyer_id\": \"WASH_BROKER_999\",\n    \"seller_id\": \"WASH_BROKER_999\"\n  },\n  \"negative_price_anomaly\": {\n    \"trade_id\": \"TR-VIOL-PRICE-002\",\n    \"instrument_code\": \"Q09.XA\",\n    \"price\": -12.5,\n    \"volume\": 500\n  }\n}",
       "rule_triggered": "Anti-Wash Trading \u0026 Validity Rules (buyer_id != seller_id, price \u003e 0)",
       "summary": "Injected synthetic anomalies `TR-VIOL-WASH-004` (self-trade `WASH_BROKER_999`) and `TR-VIOL-PRICE-002` (negative price `-12.5`) fail raw DataScan (55.56% Grade E) and are filtered out of `equity_trades_curated` (100.0% Grade A).",
       "trade_id": "TR-VIOL-WASH-004"

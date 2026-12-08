@@ -1,7 +1,7 @@
-"""Tier 4: Realistic SGX Workload Simulations Test Suite.
+"""Tier 4: Realistic ACX Workload Simulations Test Suite.
 
-Simulates production financial workloads on the Singapore Exchange (SGX):
-1. Happy path streaming batch: 10 conforming SGX equity trade executions
+Simulates production financial workloads on the Acme Exchange (ACX):
+1. Happy path streaming batch: 10 conforming ACX equity trade executions
 2. Edge boundary ingress rejection: Synchronous wire gate rejection of malformed trades
 3. Freshness SLA violation detection: Identification of delayed trade arrivals exceeding 2h SLA
 4. Regulatory anti-wash trading detection: Identification of self-trading brokers
@@ -18,11 +18,11 @@ from tests.test_helpers import (
     REFERENCE_AVRO_SCHEMA,
     DataplexSpecEvaluator,
     PubSubSchemaOracle,
-    SGXTradeFixtures,
+    ACXTradeFixtures,
 )
 
 
-class TestTier4SGXWorkloads(unittest.TestCase):
+class TestTier4ACXWorkloads(unittest.TestCase):
     """Tier 4: End-to-end realistic financial workload simulations."""
 
     def setUp(self):
@@ -30,11 +30,11 @@ class TestTier4SGXWorkloads(unittest.TestCase):
         self.schema_source = compiled_avro if compiled_avro.exists() else REFERENCE_AVRO_SCHEMA
 
     def test_4_1_stream_batch_happy_path(self):
-        """Simulation 1: Normal trading day stream batch (10 conforming SGX equity trades)."""
+        """Simulation 1: Normal trading day stream batch (10 conforming ACX equity trades)."""
         if not PubSubSchemaOracle.is_gcloud_available():
             self.skipTest("gcloud SDK not available")
 
-        trades = SGXTradeFixtures.get_valid_trade_batch(count=10)
+        trades = ACXTradeFixtures.get_valid_trade_batch(count=10)
         self.assertEqual(len(trades), 10)
 
         # 1. Wire Gate Validation (Pub/Sub Schema Registry)
@@ -83,10 +83,10 @@ class TestTier4SGXWorkloads(unittest.TestCase):
             self.skipTest("gcloud SDK not available")
 
         corrupt_events = [
-            ("missing_trade_id", {"instrument_code": "D05.SI", "price": 35.80, "volume": 1000}),
-            ("string_price", {"trade_id": "TR-001", "instrument_code": "D05.SI", "price": "MARKET_CLOSE", "volume": 1000, "buyer_id": "B1", "seller_id": "S1", "trade_timestamp": "2026-09-14T02:00:00Z", "trade_status": "EXECUTED"}),
-            ("invalid_status", {"trade_id": "TR-002", "instrument_code": "D05.SI", "price": 35.80, "volume": 1000, "buyer_id": "B1", "seller_id": "S1", "trade_timestamp": "2026-09-14T02:00:00Z", "trade_status": "HALTED"}),
-            ("float_volume", {"trade_id": "TR-003", "instrument_code": "D05.SI", "price": 35.80, "volume": 100.5, "buyer_id": "B1", "seller_id": "S1", "trade_timestamp": "2026-09-14T02:00:00Z", "trade_status": "EXECUTED"}),
+            ("missing_trade_id", {"instrument_code": "Q04.XA", "price": 35.80, "volume": 1000}),
+            ("string_price", {"trade_id": "TR-001", "instrument_code": "Q04.XA", "price": "MARKET_CLOSE", "volume": 1000, "buyer_id": "B1", "seller_id": "S1", "trade_timestamp": "2026-09-14T02:00:00Z", "trade_status": "EXECUTED"}),
+            ("invalid_status", {"trade_id": "TR-002", "instrument_code": "Q04.XA", "price": 35.80, "volume": 1000, "buyer_id": "B1", "seller_id": "S1", "trade_timestamp": "2026-09-14T02:00:00Z", "trade_status": "HALTED"}),
+            ("float_volume", {"trade_id": "TR-003", "instrument_code": "Q04.XA", "price": 35.80, "volume": 100.5, "buyer_id": "B1", "seller_id": "S1", "trade_timestamp": "2026-09-14T02:00:00Z", "trade_status": "EXECUTED"}),
         ]
 
         for name, corrupt_msg in corrupt_events:
@@ -112,7 +112,7 @@ class TestTier4SGXWorkloads(unittest.TestCase):
             ("lag_24h00m", (now - timedelta(hours=24)).replace(microsecond=0).isoformat()),
         ]
 
-        base_trade = SGXTradeFixtures.get_valid_trade_batch(1)[0]
+        base_trade = ACXTradeFixtures.get_valid_trade_batch(1)[0]
 
         for label, delayed_ts in delayed_trades:
             with self.subTest(label=label):
@@ -136,7 +136,7 @@ class TestTier4SGXWorkloads(unittest.TestCase):
         if not PubSubSchemaOracle.is_gcloud_available():
             self.skipTest("gcloud SDK not available")
 
-        wash_trade = SGXTradeFixtures.get_wash_trade_payload()
+        wash_trade = ACXTradeFixtures.get_wash_trade_payload()
 
         # Step A: Wire schema accepts the payload (valid strings)
         exit_code, stdout, stderr = PubSubSchemaOracle.validate_message(
@@ -161,7 +161,7 @@ class TestTier4SGXWorkloads(unittest.TestCase):
             ("zero_volume", 35.80, 0),
             ("negative_volume", 35.80, -500),
         ]
-        base_trade = SGXTradeFixtures.get_valid_trade_batch(1)[0]
+        base_trade = ACXTradeFixtures.get_valid_trade_batch(1)[0]
 
         for label, test_price, test_vol in outlier_trades:
             with self.subTest(scenario=label):
@@ -193,7 +193,7 @@ class TestTier4SGXWorkloads(unittest.TestCase):
         if not PubSubSchemaOracle.is_gcloud_available():
             self.skipTest("gcloud SDK not available")
 
-        trade_id = "TR-SGX-LIFECYCLE-001"
+        trade_id = "TR-ACX-LIFECYCLE-001"
         base_time = datetime.now(timezone.utc) - timedelta(minutes=15)
 
         lifecycle_events = [
@@ -206,11 +206,11 @@ class TestTier4SGXWorkloads(unittest.TestCase):
             with self.subTest(stage=status):
                 event_payload = {
                     "trade_id": trade_id,
-                    "instrument_code": "D05.SI",
+                    "instrument_code": "Q04.XA",
                     "price": price,
                     "volume": 1000 if status == "CANCELLED" else volume,  # Wire volume positive
-                    "buyer_id": "BROKER_DBS_01",
-                    "seller_id": "BROKER_OCBC_02",
+                    "buyer_id": "BROKER_BKA_01",
+                    "seller_id": "BROKER_BKB_02",
                     "trade_timestamp": event_time.replace(microsecond=0).isoformat(),
                     "trade_status": status
                 }

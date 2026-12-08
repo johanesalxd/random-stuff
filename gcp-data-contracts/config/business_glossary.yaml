@@ -40,7 +40,7 @@ terms:
     provenance_badge: "[Inherited: Upstream Source Dictionary]"
     source_spec_ref: "FIX 4.2 Tag 17 (ExecID) / contract.odcs.yaml#trade_id"
     description: >-
-      Unique trade execution identifier (e.g. TR-SGX-20260914-001) assigned
+      Unique trade execution identifier (e.g. TR-ACX-20260914-001) assigned
       deterministically by the Exchange Order Matching Engine upon order match.
       Required primary key; must not be null.
     dq_rules:
@@ -53,7 +53,7 @@ terms:
     provenance_badge: "[Inherited: Upstream Source Dictionary]"
     source_spec_ref: "FIX 4.2 Tag 48 (SecurityID) / contract.odcs.yaml#instrument_code"
     description: >-
-      Exchange-listed security ticker symbol (e.g. D05.SI, Z74.SI, O39.SI)
+      Exchange-listed security ticker symbol (e.g. Q04.XA, Q09.XA, Q07.XA)
       identifying the traded equity instrument. Required field; must not be null.
     dq_rules:
       - "Completeness: instrument_code ticker must not be null"

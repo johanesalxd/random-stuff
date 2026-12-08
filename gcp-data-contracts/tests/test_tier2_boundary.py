@@ -21,7 +21,7 @@ from tests.test_helpers import (
     CompilerRunner,
     DataplexSpecEvaluator,
     PubSubSchemaOracle,
-    SGXTradeFixtures,
+    ACXTradeFixtures,
 )
 
 
@@ -30,7 +30,7 @@ class TestTier2CompilerBoundaries(unittest.TestCase):
 
     def setUp(self):
         self.compiler_path = CompilerRunner.compiler_path()
-        self.temp_dir = Path(tempfile.mkdtemp(prefix="sgx_tier2_compiler_"))
+        self.temp_dir = Path(tempfile.mkdtemp(prefix="acx_tier2_compiler_"))
 
     def tearDown(self):
         shutil.rmtree(self.temp_dir, ignore_errors=True)
@@ -88,7 +88,7 @@ class TestTier2CompilerBoundaries(unittest.TestCase):
         incomplete_contract.write_text(yaml.dump({
             "apiVersion": "3.0.0",
             "kind": "DataContract",
-            "id": "urn:sgx:incomplete",
+            "id": "urn:acx:incomplete",
             "name": "incomplete"
             # Omitting schema and properties
         }), encoding="utf-8")
@@ -116,7 +116,7 @@ class TestTier2IngressValidationBoundaries(unittest.TestCase):
         if not PubSubSchemaOracle.is_gcloud_available():
             self.skipTest("gcloud CLI not available")
 
-        valid_trade = SGXTradeFixtures.get_valid_trade_batch(1)[0]
+        valid_trade = ACXTradeFixtures.get_valid_trade_batch(1)[0]
         bad_payload = {k: v for k, v in valid_trade.items() if k != "trade_id"}
 
         exit_code, stdout, stderr = PubSubSchemaOracle.validate_message(self.schema_def, bad_payload)
@@ -129,7 +129,7 @@ class TestTier2IngressValidationBoundaries(unittest.TestCase):
         if not PubSubSchemaOracle.is_gcloud_available():
             self.skipTest("gcloud CLI not available")
 
-        valid_trade = SGXTradeFixtures.get_valid_trade_batch(1)[0]
+        valid_trade = ACXTradeFixtures.get_valid_trade_batch(1)[0]
         bad_payload = {k: v for k, v in valid_trade.items() if k != "instrument_code"}
 
         exit_code, stdout, stderr = PubSubSchemaOracle.validate_message(self.schema_def, bad_payload)
@@ -142,7 +142,7 @@ class TestTier2IngressValidationBoundaries(unittest.TestCase):
         if not PubSubSchemaOracle.is_gcloud_available():
             self.skipTest("gcloud CLI not available")
 
-        valid_trade = SGXTradeFixtures.get_valid_trade_batch(1)[0]
+        valid_trade = ACXTradeFixtures.get_valid_trade_batch(1)[0]
         bad_payload = {**valid_trade, "price": "expensive_market_price"}
 
         exit_code, stdout, stderr = PubSubSchemaOracle.validate_message(self.schema_def, bad_payload)
@@ -155,7 +155,7 @@ class TestTier2IngressValidationBoundaries(unittest.TestCase):
         if not PubSubSchemaOracle.is_gcloud_available():
             self.skipTest("gcloud CLI not available")
 
-        valid_trade = SGXTradeFixtures.get_valid_trade_batch(1)[0]
+        valid_trade = ACXTradeFixtures.get_valid_trade_batch(1)[0]
         bad_payload = {**valid_trade, "volume": "large_block"}
 
         exit_code, stdout, stderr = PubSubSchemaOracle.validate_message(self.schema_def, bad_payload)
@@ -167,7 +167,7 @@ class TestTier2IngressValidationBoundaries(unittest.TestCase):
         if not PubSubSchemaOracle.is_gcloud_available():
             self.skipTest("gcloud CLI not available")
 
-        valid_trade = SGXTradeFixtures.get_valid_trade_batch(1)[0]
+        valid_trade = ACXTradeFixtures.get_valid_trade_batch(1)[0]
         bad_payload = {**valid_trade, "trade_status": "PENDING_CONFIRMATION"}
 
         exit_code, stdout, stderr = PubSubSchemaOracle.validate_message(self.schema_def, bad_payload)
@@ -212,22 +212,22 @@ class TestTier2DataQualityBoundaries(unittest.TestCase):
     def test_2_14_dataplex_anti_wash_trading_collision_detected(self):
         """Validates that matching buyer_id and seller_id triggers anti-wash trading rule failure."""
         # Wash trading match
-        is_valid = DataplexSpecEvaluator.evaluate_anti_wash_trading("BROKER_DBS_01", "BROKER_DBS_01")
+        is_valid = DataplexSpecEvaluator.evaluate_anti_wash_trading("BROKER_BKA_01", "BROKER_BKA_01")
         self.assertFalse(is_valid, "Wash trade (buyer == seller) must violate integrity rule")
 
         # Legitimate counterparties
-        is_valid = DataplexSpecEvaluator.evaluate_anti_wash_trading("BROKER_DBS_01", "BROKER_OCBC_02")
+        is_valid = DataplexSpecEvaluator.evaluate_anti_wash_trading("BROKER_BKA_01", "BROKER_BKB_02")
         self.assertTrue(is_valid, "Distinct counterparties must pass integrity rule")
 
     def test_2_15_dataplex_freshness_sla_latency_boundary(self):
         """Validates that execution timestamp older than 2 hours violates freshness SLA."""
-        now_iso = SGXTradeFixtures.now_iso()
+        now_iso = ACXTradeFixtures.now_iso()
         self.assertTrue(
             DataplexSpecEvaluator.evaluate_freshness(now_iso, max_age_hours=2.0),
             "Fresh timestamp must satisfy SLA"
         )
 
-        stale_trade = SGXTradeFixtures.get_stale_sla_payload(hours_ago=2.5)
+        stale_trade = ACXTradeFixtures.get_stale_sla_payload(hours_ago=2.5)
         self.assertFalse(
             DataplexSpecEvaluator.evaluate_freshness(stale_trade["trade_timestamp"], max_age_hours=2.0),
             "Trade older than 2 hours must violate freshness SLA"

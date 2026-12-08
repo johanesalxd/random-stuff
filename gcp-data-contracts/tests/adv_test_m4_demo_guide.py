@@ -4,18 +4,18 @@ Adversarial Challenge & Verification Test Suite for DEMO_GUIDE.md.
 
 Validates:
 1. Structural integrity of all 10 slides (Visual Layout, Objective & Takeaway,
-   Console/CLI path, Speaking Script, Anticipated MAS TRM Q&As).
-2. Comprehensive coverage of all 4 SGX executive personas and their core concerns:
+   Console/CLI path, Speaking Script, Anticipated TRM Guidelines Q&As).
+2. Comprehensive coverage of all 4 ACX executive personas and their core concerns:
    - Head of Data Platform (architectural stability, schema drift, storage decoupling, operational toil)
    - Chief Risk Officer (systemic risk, auditability, perimeter enforcement, regulatory non-compliance exposure)
    - Head of Securities Trading (market integrity, trade finality, false-positive wire rejects, latency impacts)
-   - Technology Risk & Compliance / Internal Audit (MAS TRM Section 8 compliance, tamper evidence, SLA reporting, incident forensics)
+   - Technology Risk & Compliance / Internal Audit (TRM Guidelines Section 8 compliance, tamper evidence, SLA reporting, incident forensics)
 3. Regulatory rigor and technical defensibility of citations:
-   - MAS TRM Section 8 & Section 8.1
-   - SFA Section 197 (Wash sales / false trading prohibition)
-   - SGX Rule 4.1 (Market manipulation / wash trading)
-   - MAS TRM Section 5 (Supply chain / third party)
-   - MAS TRM Section 10 (System resilience & failure recovery)
+   - TRM Guidelines Section 8 & Section 8.1
+   - SCA Section 197 (Wash sales / false trading prohibition)
+   - ACX Rule 4.1 (Market manipulation / wash trading)
+   - TRM Guidelines Section 5 (Supply chain / third party)
+   - TRM Guidelines Section 10 (System resilience & failure recovery)
    - Statutory 7-year WORM audit retention
 4. Architectural accuracy:
    - Existence of all referenced files and scripts
@@ -64,7 +64,7 @@ class TestDemoGuideStructuralIntegrity(unittest.TestCase):
             (r"### Objective & Key Takeaway", "Objective & Key Takeaway"),
             (r"### Terminal Commands & Console Click-Path", "Console/CLI path"),
             (r"### Verbatim Executive Speaking Script", "Speaking Script"),
-            (r"### Anticipated MAS TRM Q&A", "Anticipated MAS TRM Q&A"),
+            (r"### Anticipated TRM Guidelines Q&A", "Anticipated TRM Guidelines Q&A"),
         ]
 
         for idx, slide_body in enumerate(slides, 1):
@@ -75,11 +75,11 @@ class TestDemoGuideStructuralIntegrity(unittest.TestCase):
                 )
 
     def test_each_slide_has_at_least_two_qas(self):
-        """Verify that every slide has at least 2 Q&A pairs under Anticipated MAS TRM Q&A."""
+        """Verify that every slide has at least 2 Q&A pairs under Anticipated TRM Guidelines Q&A."""
         slides = re.split(r"^## Slide \d+:", self.content, flags=re.MULTILINE)[1:]
         for idx, slide_body in enumerate(slides, 1):
             qa_section = re.search(
-                r"### Anticipated MAS TRM Q&A(.*?)(?=^---|\Z)",
+                r"### Anticipated TRM Guidelines Q&A(.*?)(?=^---|\Z)",
                 slide_body,
                 re.DOTALL | re.MULTILINE,
             )
@@ -102,7 +102,7 @@ class TestDemoGuideStructuralIntegrity(unittest.TestCase):
 
 
 class TestDemoGuidePersonaCoverage(unittest.TestCase):
-    """Verifies that all 4 SGX executive personas and their core concerns are thoroughly addressed."""
+    """Verifies that all 4 ACX executive personas and their core concerns are thoroughly addressed."""
 
     @classmethod
     def setUpClass(cls):
@@ -165,47 +165,47 @@ class TestDemoGuidePersonaCoverage(unittest.TestCase):
         self.assertTrue("rejection" in lower_content and ("non-repudiation" in lower_content or "dispute" in lower_content or "clear-schema" in lower_content))
 
     def test_technology_risk_and_compliance_concerns(self):
-        """Verify: MAS TRM Section 8 compliance, tamper evidence, SLA reporting, incident forensics."""
+        """Verify: TRM Guidelines Section 8 compliance, tamper evidence, SLA reporting, incident forensics."""
         lower_content = self.content.lower()
-        self.assertIn("mas trm section 8", lower_content)
+        self.assertIn("trm guidelines section 8", lower_content)
         self.assertTrue("tampering" in lower_content or "tamper" in lower_content or "immutable" in lower_content)
         self.assertTrue("sla" in lower_content and "scorecard" in lower_content)
         self.assertTrue("forensic" in lower_content or "incident forensics" in lower_content)
 
 
 class TestDemoGuideRegulatoryRigor(unittest.TestCase):
-    """Verifies that all MAS TRM Section 8, SFA Section 197, and SGX Rule 4.1 citations are defensible."""
+    """Verifies that all TRM Guidelines Section 8, SCA Section 197, and ACX Rule 4.1 citations are defensible."""
 
     @classmethod
     def setUpClass(cls):
         cls.content = DEMO_GUIDE_PATH.read_text(encoding="utf-8")
 
     def test_mas_trm_section_8_citations(self):
-        """MAS TRM Section 8 (and Section 8.1 data integrity controls) must be cited and contextualized."""
-        self.assertIn("MAS TRM Section 8", self.content)
-        self.assertIn("MAS TRM Section 8.1", self.content)
+        """TRM Guidelines Section 8 (and Section 8.1 data integrity controls) must be cited and contextualized."""
+        self.assertIn("TRM Guidelines Section 8", self.content)
+        self.assertIn("TRM Guidelines Section 8.1", self.content)
         self.assertIn("Data Integrity Controls", self.content)
 
     def test_sfa_section_197_citation(self):
-        """Securities and Futures Act Section 197 (wash sales / false trading prohibition) must be cited."""
+        """Securities Conduct Act Section 197 (wash sales / false trading prohibition) must be cited."""
         self.assertIn("Section 197", self.content)
         self.assertTrue(
-            "Securities and Futures Act" in self.content or "SFA Section 197" in self.content
+            "Securities Conduct Act" in self.content or "SCA Section 197" in self.content
         )
         self.assertTrue(
             "wash trading" in self.content.lower() or "wash sales" in self.content.lower()
         )
 
-    def test_sgx_rule_4_1_citation(self):
-        """SGX Trading Rule 4.1 must be cited for market manipulation / wash trading."""
+    def test_acx_rule_4_1_citation(self):
+        """ACX Trading Rule 4.1 must be cited for market manipulation / wash trading."""
         self.assertTrue(
-            "SGX Rule 4.1" in self.content or "SGX Trading Rule 4.1" in self.content
+            "ACX Rule 4.1" in self.content or "ACX Trading Rule 4.1" in self.content
         )
 
     def test_additional_regulatory_frameworks(self):
-        """Verify MAS TRM Section 5, Section 10, and statutory recordkeeping citations."""
-        self.assertIn("MAS TRM Section 5", self.content)  # Software supply chain
-        self.assertIn("MAS TRM Section 10", self.content)  # System resilience
+        """Verify TRM Guidelines Section 5, Section 10, and statutory recordkeeping citations."""
+        self.assertIn("TRM Guidelines Section 5", self.content)  # Software supply chain
+        self.assertIn("TRM Guidelines Section 10", self.content)  # System resilience
         self.assertTrue("7 years" in self.content or "7-year" in self.content)  # Statutory retention
 
 
@@ -324,14 +324,14 @@ class TestDemoGuideArchitecturalAccuracy(unittest.TestCase):
     def test_gcp_resource_naming_consistency(self):
         """Verify topic, subscription, dataset, table, and scan naming consistency."""
         resource_mappings = {
-            "Pub/Sub Topic": "sgx-equity-trades-topic",
-            "Pub/Sub Schema": "sgx-trades-schema",
-            "DLQ Topic": "sgx-equity-trades-dlq-topic",
-            "DLQ Subscription": "sgx-equity-trades-dlq-sub",
-            "BQ Direct Subscription": "sgx-equity-trades-bq-sub",
-            "BigQuery Dataset": "sgx_market_data",
+            "Pub/Sub Topic": "acx-equity-trades-topic",
+            "Pub/Sub Schema": "acx-trades-schema",
+            "DLQ Topic": "acx-equity-trades-dlq-topic",
+            "DLQ Subscription": "acx-equity-trades-dlq-sub",
+            "BQ Direct Subscription": "acx-equity-trades-bq-sub",
+            "BigQuery Dataset": "acx_market_data",
             "BigQuery Table": "equity_trades",
-            "Dataplex DataScan": "sgx-equity-trades-dq",
+            "Dataplex DataScan": "acx-equity-trades-dq",
             "Dataplex Aspect Type": "data-contract-spec",
         }
         for resource, name in resource_mappings.items():

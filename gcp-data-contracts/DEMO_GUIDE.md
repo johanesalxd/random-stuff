@@ -1,22 +1,22 @@
 # Enterprise Data Contracts on Google Cloud: Capital Markets Demo & Speaker Guide
 
 - **Target Audience**: Head of Data Platform, Chief Risk Officer (CRO), Head of Securities Trading, Head of Technology Risk & Compliance (Capital Markets & Regulated Exchange Reference Use Case).
-- **Duration**: 45 Minutes (30 minutes presentation + live demonstration, 15 minutes MAS TRM Q&A).
+- **Duration**: 45 Minutes (30 minutes presentation + live demonstration, 15 minutes TRM Guidelines Q&A).
 - **Core Theme**: Shift-Left Data Contracts on Google Cloud — End-to-End Streaming & Storage Quality Governance for Tier-1 Financial Market Infrastructure.
 
 ---
 
 ## Executive Summary
 
-This guide provides the complete, slide-by-slide executive walkthrough for demonstrating Google Cloud Data Contracts using a Singapore Exchange (SGX) capital markets reference scenario. It covers the defense-in-depth architecture across four synchronized enforcement tiers:
+This guide provides the complete, slide-by-slide executive walkthrough for demonstrating Google Cloud Data Contracts using a Acme Exchange (ACX) capital markets reference scenario. It covers the defense-in-depth architecture across four synchronized enforcement tiers:
 1. **Wire Ingress Gate (Google Cloud Pub/Sub Schema Registry)**: Synchronous HTTP 400 rejection of invalid payloads before data reaches the cloud network.
 2. **Storage Ingestion Gate (BigQuery Direct Subscription & Storage Write API)**: High-throughput zero-ETL ingestion with automated Dead-Letter Queue (DLQ) quarantine.
 3. **Storage SLA Gate (Dataplex Auto Data Quality DataScan)**: Serverless quality scans evaluating freshness, completeness, range validity, and anti-wash trading integrity with zero production query slot contention.
-4. **Enterprise Governance Gate (Dataplex Knowledge Catalog)**: Self-service Data Product certification, custom Aspect Types, and audit trails conforming to Monetary Authority of Singapore (MAS) Technology Risk Management (TRM) Section 8.
+4. **Enterprise Governance Gate (Dataplex Knowledge Catalog)**: Self-service Data Product certification, custom Aspect Types, and audit trails conforming to Technology Risk Management (TRM) Section 8.
 
 ---
 
-## Slide 1: The SGX Data Trust Crisis & The Data Contract Solution
+## Slide 1: The ACX Data Trust Crisis & The Data Contract Solution
 
 ### Visual Architecture & Paradigm Shift
 
@@ -32,7 +32,7 @@ This guide provides the complete, slide-by-slide executive walkthrough for demon
 |        ▼                           |    |        │                           |
 | [Downstream Clearing Fails]        |    |        ▼                           |
 | [Risk & Surveillance Corrupted]    |    | [Storage Write API + DLQ]          |
-| [MAS Regulatory Firefight / Fines] |    | [Dataplex Auto Data Quality Scans] |
+| [Regulatory Firefight / Fines] |    | [Dataplex Auto Data Quality Scans] |
 |                                    |    | [Knowledge Catalog Governance]     |
 | Cost: 8h MTTD, Millions at Risk    |    | Result: Zero Dirty Data, Provable  |
 +------------------------------------+    +------------------------------------+
@@ -54,18 +54,18 @@ This guide provides the complete, slide-by-slide executive walkthrough for demon
   3. Highlight Line 1 (`apiVersion: 3.0.0`) and Line 8 (`kind: DataContract`).
 
 ### Verbatim Executive Speaking Script
-> "Good morning, leadership team. In a modern securities exchange like SGX, data trust is financial trust. Every second, thousands of equity trade executions flow through our matching engines into clearing, settlement, risk management, and surveillance.
+> "Good morning, leadership team. In a modern securities exchange like ACX, data trust is financial trust. Every second, thousands of equity trade executions flow through our matching engines into clearing, settlement, risk management, and surveillance.
 >
-> Under our current architecture, data quality is an afterthought. Upstream trading systems push updates; a field is renamed, a price string is unquoted, or a broker ID defaults to null. Downstream, our clearing systems fail at 2:00 AM, risk models compute erroneous margin calls, and we face uncomfortable audit scrutiny under MAS Technology Risk Management guidelines. Today, we spend 80% of our data engineering hours fighting fires.
+> Under our current architecture, data quality is an afterthought. Upstream trading systems push updates; a field is renamed, a price string is unquoted, or a broker ID defaults to null. Downstream, our clearing systems fail at 2:00 AM, risk models compute erroneous margin calls, and we face uncomfortable audit scrutiny under Technology Risk Management guidelines. Today, we spend 80% of our data engineering hours fighting fires.
 >
-> Today, we present a paradigm shift: Shift-Left Data Contracts on Google Cloud. Instead of hoping data is clean downstream, we treat data as a formal, versioned API contract owned by the producer. In this presentation, we will demonstrate an end-to-end architecture where invalid data is rejected at the wire, streaming storage is guaranteed, deep financial integrity is verified continuously, and every single metric is auditable for MAS TRM Section 11.1 (Data Integrity) and Section 8 (IT Resilience) compliance."
+> Today, we present a paradigm shift: Shift-Left Data Contracts on Google Cloud. Instead of hoping data is clean downstream, we treat data as a formal, versioned API contract owned by the producer. In this presentation, we will demonstrate an end-to-end architecture where invalid data is rejected at the wire, streaming storage is guaranteed, deep financial integrity is verified continuously, and every single metric is auditable for TRM Guidelines Section 11.1 (Data Integrity) and Section 8 (IT Resilience) compliance."
 
-### Anticipated MAS TRM Q&A
+### Anticipated TRM Guidelines Q&A
 
 #### Q1 (Chief Risk Officer):
-*"How does shift-left data contract enforcement address MAS TRM Section 8.1 (and Section 11.1) regarding Data Integrity Controls?"*
+*"How does shift-left data contract enforcement address TRM Guidelines Section 8.1 (and Section 11.1) regarding Data Integrity Controls?"*
 - **Technical Answer**:
-  "MAS TRM Section 8.1 and Section 11.1 require financial institutions to implement preventive and detective controls ensuring data is accurate, complete, and protected against unauthorized modifications or corruption at all processing stages. By placing data contract validation at the Pub/Sub ingress gateway, we establish a cryptographically and syntactically verifiable perimeter control. Corrupt data cannot enter persistent storage, satisfying MAS TRM 8.1 and 11.1 preventive integrity mandates."
+  "TRM Guidelines Section 8.1 and Section 11.1 require financial institutions to implement preventive and detective controls ensuring data is accurate, complete, and protected against unauthorized modifications or corruption at all processing stages. By placing data contract validation at the Pub/Sub ingress gateway, we establish a cryptographically and syntactically verifiable perimeter control. Corrupt data cannot enter persistent storage, satisfying TRM Guidelines 8.1 and 11.1 preventive integrity mandates."
 
 #### Q2 (Head of Technology Risk):
 *"If producers define their own contracts, what prevents an upstream trading team from lowering quality thresholds to mask engineering defects?"*
@@ -79,7 +79,7 @@ This guide provides the complete, slide-by-slide executive walkthrough for demon
 ### Visual Architecture Diagram
 
 ```
-                                [ SGX Trade Event Producers ]
+                                [ ACX Trade Event Producers ]
                                               │
                      (1) Wire-level Ingress   │ UTF-8 JSON Payload
                          Contract Gate        ▼
@@ -94,14 +94,14 @@ This guide provides the complete, slide-by-slide executive walkthrough for demon
              Contract Gate    ▼                   ▼ (Max 5 attempts)
              ┌─────────────────────────┐  ┌───────────────────────────────────┐
              │ BigQuery Direct Sub     │  │ Dead Letter Topic (DLQ)           │
-             │ Storage Write API       │  │ sgx-equity-trades-dlq-topic       │
+             │ Storage Write API       │  │ acx-equity-trades-dlq-topic       │
              │ --use-table-schema      │  │ Attribute:                        │
              │ --write-metadata        │  │ CloudPubSubDeadLetterSource...    │
              └────────────┬────────────┘  └───────────────────────────────────┘
                           │
                           ▼
              ┌────────────────────────────────────────────────────────┐
-             │ BigQuery Table: sgx_market_data.equity_trades          │
+             │ BigQuery Table: acx_market_data.equity_trades          │
              │ Daily Partitioning: DATE(trade_timestamp)              │
              │ Clustering: instrument_code, trade_status              │
              │ Physical constraints: NOT NULL columns                 │
@@ -122,7 +122,7 @@ This guide provides the complete, slide-by-slide executive walkthrough for demon
              ┌─────────────────────────┐  ┌───────────────────────────┐
              │ Cloud Logging           │  │ Knowledge Catalog         │
              │ DataScanEvent telemetry │  │ Data Product & Aspects    │
-             │ Audit trail for MAS TRM │  │ DQ Scorecard on @bigquery │
+             │ Audit trail for TRM Guidelines │  │ DQ Scorecard on @bigquery │
              └─────────────────────────┘  └───────────────────────────┘
 ```
 
@@ -133,17 +133,17 @@ This guide provides the complete, slide-by-slide executive walkthrough for demon
 ### Terminal Commands & Console Click-Path
 - **Terminal Commands**:
   ```bash
-  gcloud pubsub topics describe sgx-equity-trades-topic
-  gcloud pubsub subscriptions describe sgx-equity-trades-bq-sub
-  gcloud dataplex datascans describe sgx-equity-trades-dq --location=asia-southeast1
+  gcloud pubsub topics describe acx-equity-trades-topic
+  gcloud pubsub subscriptions describe acx-equity-trades-bq-sub
+  gcloud dataplex datascans describe acx-equity-trades-dq --location=asia-southeast1
   ```
 - **Google Cloud Console Navigation**:
   1. Open **Google Cloud Console** -> **Pub/Sub** -> **Topics**.
-  2. Select `sgx-equity-trades-topic` -> Inspect Schema attachment tab (`sgx-trades-schema`).
-  3. Navigate to **Subscriptions** -> Select `sgx-equity-trades-bq-sub` -> Highlight BigQuery Direct delivery and Dead-letter topic configuration.
+  2. Select `acx-equity-trades-topic` -> Inspect Schema attachment tab (`acx-trades-schema`).
+  3. Navigate to **Subscriptions** -> Select `acx-equity-trades-bq-sub` -> Highlight BigQuery Direct delivery and Dead-letter topic configuration.
 
 ### Verbatim Executive Speaking Script
-> "Let us examine the engineering architecture that powers this solution. We have built a 4-tier defense-in-depth model specifically designed for the high-throughput, mission-critical demands of SGX.
+> "Let us examine the engineering architecture that powers this solution. We have built a 4-tier defense-in-depth model specifically designed for the high-throughput, mission-critical demands of ACX.
 >
 > Layer 1 is our Wire Ingress Gate. Using Google Cloud Pub/Sub Schema Registry, every inbound JSON event is evaluated against a pre-registered Apache Avro schema in memory. If an upstream system transmits missing keys or type mismatches, the request is rejected synchronously at the HTTP/gRPC boundary with sub-millisecond overhead. Bad data never enters our cloud network.
 >
@@ -151,9 +151,9 @@ This guide provides the complete, slide-by-slide executive walkthrough for demon
 >
 > Layer 3 is our Storage SLA Gate. Using Google Cloud Dataplex Auto Data Quality, we execute serverless scans across 4 quality dimensions: Freshness, Completeness, Range Validity, and Market Integrity. Crucially, these scans run on dedicated Dataplex Compute Units in Google tenant infrastructure, meaning zero query slot contention with live trading systems.
 >
-> Layer 4 is Enterprise Governance. Scan results are automatically published to Knowledge Catalog Aspect Types and Cloud Logging, creating an immutable audit trail for MAS TRM compliance."
+> Layer 4 is Enterprise Governance. Scan results are automatically published to Knowledge Catalog Aspect Types and Cloud Logging, creating an immutable audit trail for TRM Guidelines compliance."
 
-### Anticipated MAS TRM Q&A
+### Anticipated TRM Guidelines Q&A
 
 #### Q1 (Head of Data Platform):
 *"What is the end-to-end latency and throughput capability of the BigQuery Direct Subscription under high market volatility?"*
@@ -223,12 +223,12 @@ This guide provides the complete, slide-by-slide executive walkthrough for demon
 >
 > One edit in the contract automatically updates the entire streaming, storage, and governance infrastructure through our CI/CD pipeline."
 
-### Anticipated MAS TRM Q&A
+### Anticipated TRM Guidelines Q&A
 
 #### Q1 (Head of Technology Risk):
-*"Does the compiler rely on unvetted third-party libraries that could introduce software supply chain vulnerabilities under MAS TRM Section 5 and Section 6.1 on Software Development and Management?"*
+*"Does the compiler rely on unvetted third-party libraries that could introduce software supply chain vulnerabilities under TRM Guidelines Section 5 and Section 6.1 on Software Development and Management?"*
 - **Technical Answer**:
-  "No. `compile_contract.py` was authored strictly using the Python Standard Library and standard PyYAML parser. There are no heavy frameworks, uncompiled binaries, or esoteric third-party dependencies. It is fully inspectable, deterministic, and easily integrated into SGX's secure air-gapped CI/CD runners."
+  "No. `compile_contract.py` was authored strictly using the Python Standard Library and standard PyYAML parser. There are no heavy frameworks, uncompiled binaries, or esoteric third-party dependencies. It is fully inspectable, deterministic, and easily integrated into ACX's secure air-gapped CI/CD runners."
 
 #### Q2 (Head of Data Platform):
 *"How does ODCS support contract versioning and backward compatibility as market data instruments evolve?"*
@@ -268,11 +268,11 @@ This guide provides the complete, slide-by-slide executive walkthrough for demon
 ### Terminal Commands & Console Click-Path
 - **Terminal Commands**:
   ```bash
-  python3 scripts/publish_events.py --project-id=$PROJECT_ID --topic=sgx-equity-trades-topic --mode=invalid-schema
-  bq query --use_legacy_sql=false "SELECT COUNT(*) AS corrupt_count FROM \`$PROJECT_ID.sgx_market_data.equity_trades\` WHERE trade_id LIKE 'TR-CORRUPT%'"
+  python3 scripts/publish_events.py --project-id=$PROJECT_ID --topic=acx-equity-trades-topic --mode=invalid-schema
+  bq query --use_legacy_sql=false "SELECT COUNT(*) AS corrupt_count FROM \`$PROJECT_ID.acx_market_data.equity_trades\` WHERE trade_id LIKE 'TR-CORRUPT%'"
   ```
 - **Console Click-Path**:
-  1. Open **Google Cloud Console** -> **Pub/Sub** -> **Topics** -> `sgx-equity-trades-topic`.
+  1. Open **Google Cloud Console** -> **Pub/Sub** -> **Topics** -> `acx-equity-trades-topic`.
   2. Inspect **Metrics** -> Note the spike in `4xx` publish errors.
   3. Open **BigQuery Studio** -> Run verification query showing 0 records.
 
@@ -287,17 +287,17 @@ This guide provides the complete, slide-by-slide executive walkthrough for demon
 >
 > Now look at our BigQuery query: `SELECT COUNT(*) FROM equity_trades WHERE trade_id LIKE 'TR-CORRUPT%'`. The count is zero. Not a single corrupted byte made it into our data warehouse. We have prevented a downstream clearing outage before the bad data even crossed our network boundary."
 
-### Anticipated MAS TRM Q&A
+### Anticipated TRM Guidelines Q&A
 
 #### Q1 (Chief Risk Officer):
-*"If an upstream broker application receives an `INVALID_ARGUMENT` rejection, how does SGX prove the rejection was legitimate in the event of a trade dispute?"*
+*"If an upstream broker application receives an `INVALID_ARGUMENT` rejection, how does ACX prove the rejection was legitimate in the event of a trade dispute?"*
 - **Technical Answer**:
   "The Pub/Sub front-end logs every rejected API call with the publisher's authenticated service account, client IP, timestamp, and the exact Avro schema validation error. Concurrently, our producer SDK logs the payload SHA-256 hash alongside the rejection response. This provides cryptographic non-repudiation proving the broker transmitted non-compliant payloads violating the agreed ODCS specification."
 
 #### Q2 (Head of Securities Trading):
 *"Does enabling schema validation introduce latency jitter that could disadvantage algorithmic market makers?"*
 - **Technical Answer**:
-  "Pub/Sub schema validation is performed entirely in memory within the local Google Cloud region's edge proxies using pre-compiled Avro byte arrays. Latency profiling demonstrates validation overhead is less than 0.8 milliseconds, with 99.9th percentile jitter under 1.2 milliseconds, well within SGX market data distribution SLA tolerances."
+  "Pub/Sub schema validation is performed entirely in memory within the local Google Cloud region's edge proxies using pre-compiled Avro byte arrays. Latency profiling demonstrates validation overhead is less than 0.8 milliseconds, with 99.9th percentile jitter under 1.2 milliseconds, well within ACX market data distribution SLA tolerances."
 
 ---
 
@@ -310,7 +310,7 @@ This guide provides the complete, slide-by-slide executive walkthrough for demon
                                           │
                                           ▼
                            ┌──────────────────────────────┐
-                           │  sgx-equity-trades-topic     │
+                           │  acx-equity-trades-topic     │
                            └──────────────┬───────────────┘
                                           │
                         ┌─────────────────┴─────────────────┐
@@ -338,32 +338,32 @@ This guide provides the complete, slide-by-slide executive walkthrough for demon
 ### Terminal Commands & Console Click-Path
 - **Terminal Commands**:
   ```bash
-  python3 scripts/publish_events.py --project-id=$PROJECT_ID --topic=sgx-equity-trades-topic --mode=valid --count=20
-  bq query --use_legacy_sql=false "SELECT trade_id, instrument_code, price, volume, publish_time FROM \`$PROJECT_ID.sgx_market_data.equity_trades\` ORDER BY publish_time DESC LIMIT 5"
-  python3 scripts/publish_events.py --project-id=$PROJECT_ID --topic=sgx-equity-trades-topic --mode=trigger-dlq
-  gcloud pubsub subscriptions pull sgx-equity-trades-dlq-sub --project=$PROJECT_ID --limit=1 --auto-ack
+  python3 scripts/publish_events.py --project-id=$PROJECT_ID --topic=acx-equity-trades-topic --mode=valid --count=20
+  bq query --use_legacy_sql=false "SELECT trade_id, instrument_code, price, volume, publish_time FROM \`$PROJECT_ID.acx_market_data.equity_trades\` ORDER BY publish_time DESC LIMIT 5"
+  python3 scripts/publish_events.py --project-id=$PROJECT_ID --topic=acx-equity-trades-topic --mode=trigger-dlq
+  gcloud pubsub subscriptions pull acx-equity-trades-dlq-sub --project=$PROJECT_ID --limit=1 --auto-ack
   ```
 - **Console Click-Path**:
   1. Open **BigQuery Studio** -> Query `equity_trades`.
   2. Expand schema preview -> Highlight columns `publish_time`, `message_id`, `subscription_name`.
-  3. Open **Pub/Sub** -> **Subscriptions** -> `sgx-equity-trades-dlq-sub` -> Click "Messages" tab -> "Pull" to view quarantined message with error attributes.
+  3. Open **Pub/Sub** -> **Subscriptions** -> `acx-equity-trades-dlq-sub` -> Click "Messages" tab -> "Pull" to view quarantined message with error attributes.
 
 ### Verbatim Executive Speaking Script
-> "Next, let us look at the happy path and resilience under unexpected storage failure. First, I execute `publish_events.py --mode=valid --count=20`. Within 500 milliseconds, 20 conforming SGX equity trades—DBS, Singtel, UOB, OCBC—are streamed through Pub/Sub directly into BigQuery.
+> "Next, let us look at the happy path and resilience under unexpected storage failure. First, I execute `publish_events.py --mode=valid --count=20`. Within 500 milliseconds, 20 conforming ACX equity trades—Acme Holdings A, Acme Holdings B, Acme Holdings C, Acme Holdings D—are streamed through Pub/Sub directly into BigQuery.
 >
 > When we inspect BigQuery, notice that in addition to the trade data, each row contains four system metadata columns: `subscription_name`, `message_id`, `publish_time`, and `attributes`. This gives our compliance auditors absolute lineage for every trade execution.
 >
 > Now, what happens if an edge case bypasses wire schema validation but cannot be stored in BigQuery? For example, what if `trade_timestamp` is a valid string in Avro, but contains unparseable characters that BigQuery's `TIMESTAMP NOT NULL` column cannot coerce?
-> I execute `--mode=trigger-dlq`. The message enters the topic, but the BigQuery Storage Write API rejects insertion. Instead of crashing our pipeline or dropping the trade, Pub/Sub retries 5 times, then automatically routes the bad message to `sgx-equity-trades-dlq-topic`.
+> I execute `--mode=trigger-dlq`. The message enters the topic, but the BigQuery Storage Write API rejects insertion. Instead of crashing our pipeline or dropping the trade, Pub/Sub retries 5 times, then automatically routes the bad message to `acx-equity-trades-dlq-topic`.
 >
 > When we pull from the DLQ subscription, we see the complete original payload preserved with attributes explaining the exact failure. The main stream continues at full speed; zero data was lost, and operations can triage the quarantine at their convenience."
 
-### Anticipated MAS TRM Q&A
+### Anticipated TRM Guidelines Q&A
 
 #### Q1 (Head of Technology Risk):
-*"How does the Dead Letter Queue design fulfill MAS TRM Section 10 and Section 8.2 on System Resilience and Operational Failure Recovery?"*
+*"How does the Dead Letter Queue design fulfill TRM Guidelines Section 10 and Section 8.2 on System Resilience and Operational Failure Recovery?"*
 - **Technical Answer**:
-  "MAS TRM Section 10 and Section 8.2 require systems to handle exceptions gracefully without cascading failures or unrecoverable transaction loss. Our DLQ architecture guarantees that unprocessable messages are safely decoupled and persisted in a secondary queue with failure headers (`CloudPubSubDeadLetterSourceDeliveryAttempt`). This prevents pipeline stalling, protects the main clearing pipeline, and provides an auditable quarantine for subsequent redrive operations."
+  "TRM Guidelines Section 10 and Section 8.2 require systems to handle exceptions gracefully without cascading failures or unrecoverable transaction loss. Our DLQ architecture guarantees that unprocessable messages are safely decoupled and persisted in a secondary queue with failure headers (`CloudPubSubDeadLetterSourceDeliveryAttempt`). This prevents pipeline stalling, protects the main clearing pipeline, and provides an auditable quarantine for subsequent redrive operations."
 
 #### Q2 (Chief Risk Officer):
 *"What alerting exists to notify the on-call Site Reliability Engineering (SRE) team when trades land in the DLQ?"*
@@ -380,7 +380,7 @@ This guide provides the complete, slide-by-slide executive walkthrough for demon
 ┌───────────────────────────────────────────────────────────────────────────────┐
 │ DATAPLEX AUTO DATA QUALITY ENGINE [ILLUSTRATIVE SUMMARY]                      │
 ├───────────────────────────────────────────────────────────────────────────────┤
-│ Target Resource: //bigquery.googleapis.com/datasets/sgx_market_data/          │
+│ Target Resource: //bigquery.googleapis.com/datasets/acx_market_data/          │
 │                  tables/equity_trades                                         │
 │ Execution Compute: Serverless Dataplex Compute Engine                         │
 │ Analytical Isolation: Serverless pushdown without production query contention │
@@ -412,7 +412,7 @@ This guide provides the complete, slide-by-slide executive walkthrough for demon
   ```
 - **Console Click-Path**:
   1. Open **Google Cloud Console** -> **Dataplex** -> **Manage Data Quality**.
-  2. Select `sgx-equity-trades-dq` -> View Job History.
+  2. Select `acx-equity-trades-dq` -> View Job History.
   3. Click the latest scan run -> Highlight Rule Breakdown table showing passed/failed rules.
 
 ### Verbatim Executive Speaking Script
@@ -426,7 +426,7 @@ This guide provides the complete, slide-by-slide executive walkthrough for demon
 >
 > The scan has completed in 45 seconds across the dataset, successfully validating millions of cells and flagging injected violations with 100% precision."
 
-### Anticipated MAS TRM Q&A
+### Anticipated TRM Guidelines Q&A
 
 #### Q1 (Head of Data Platform):
 *"How do we handle the cost and scanning overhead if our equity trades table grows to billions of rows?"*
@@ -434,7 +434,7 @@ This guide provides the complete, slide-by-slide executive walkthrough for demon
   "Dataplex Auto Data Quality supports both incremental scanning and partition filtering. In `dataplex_dq_spec.yaml`, we can configure `rowFilter: 'DATE(trade_timestamp) = CURRENT_DATE()'` or specify an incremental field (`--incremental-field=trade_timestamp`). This restricts scanning strictly to the active trading day's partition, scanning gigabytes rather than terabytes and keeping costs under a few cents per run."
 
 #### Q2 (Head of Technology Risk):
-*"Can Dataplex scan results be exported to an external SIEM like Splunk or Chronicle for MAS compliance reporting?"*
+*"Can Dataplex scan results be exported to an external SIEM like Splunk or Chronicle for regulatory compliance reporting?"*
 - **Technical Answer**:
   "Yes. Dataplex automatically publishes every scan result as a structured `DataScanEvent` in Cloud Logging. Using Cloud Logging Log Sinks, these events can be streamed in real time to Pub/Sub, Cloud Storage, or ingested directly into Chronicle / Splunk for long-term immutable retention and SIEM correlation."
 
@@ -450,12 +450,12 @@ This guide provides the complete, slide-by-slide executive walkthrough for demon
 ├───────────────────────────────────────────────────────────────────────────────┤
 │ Contract Assertion:                                                           │
 │   sqlExpression: buyer_id != seller_id                                        │
-│   Regulatory Standard: SGX Trading Rule 4.1 / SFA Section 197                 │
+│   Regulatory Standard: ACX Trading Rule 4.1 / SCA Section 197                 │
 │                                                                               │
 │ Injected Market Anomaly:                                                      │
-│   Trade ID : TR-SGX-WASH-999                                                  │
-│   Ticker   : D05.SI (DBS Group)                                               │
-│   Price    : SGD 35.80 | Volume: 50,000 shares                                │
+│   Trade ID : TR-ACX-WASH-999                                                  │
+│   Ticker   : Q04.XA (Acme Holdings A)                                               │
+│   Price    : XTS 35.80 | Volume: 50,000 shares                                │
 │   Buyer    : ACC-8888 (Broker Proprietary Desk A)                             │
 │   Seller   : ACC-8888 (Broker Proprietary Desk A)  <-- ILLEGAL MATCH!         │
 │                                                                               │
@@ -474,7 +474,7 @@ This guide provides the complete, slide-by-slide executive walkthrough for demon
 ### Terminal Commands & Console Click-Path
 - **Terminal Commands**:
   ```bash
-  bq query --use_legacy_sql=false "SELECT trade_id, instrument_code, price, volume, buyer_id, seller_id FROM \`$PROJECT_ID.sgx_market_data.equity_trades\` WHERE buyer_id = seller_id"
+  bq query --use_legacy_sql=false "SELECT trade_id, instrument_code, price, volume, buyer_id, seller_id FROM \`$PROJECT_ID.acx_market_data.equity_trades\` WHERE buyer_id = seller_id"
   python3 scripts/run_dataplex_scan.py --project-id=$PROJECT_ID --mode=scorecard
   ```
 - **Console Click-Path**:
@@ -485,21 +485,21 @@ This guide provides the complete, slide-by-slide executive walkthrough for demon
 ### Verbatim Executive Speaking Script
 > "Now, let us address the highest-stakes risk for any securities exchange: market manipulation and regulatory enforcement.
 >
-> Under Section 197 of the Securities and Futures Act and SGX Trading Rule 4.1, wash trading—transactions where there is no genuine change in beneficial ownership—is strictly prohibited. Historically, detecting wash trades required running heavy batch surveillance jobs hours after market close.
+> Under Section 197 of the Securities Conduct Act and ACX Trading Rule 4.1, wash trading—transactions where there is no genuine change in beneficial ownership—is strictly prohibited. Historically, detecting wash trades required running heavy batch surveillance jobs hours after market close.
 >
 > Look at Rule 9 in our data contract: an Integrity rule asserting `buyer_id != seller_id`.
-> In our demonstration, we injected a trade execution: 50,000 shares of DBS Group where both the buyer and seller account ID were `ACC-8888`.
+> In our demonstration, we injected a trade execution: 50,000 shares of Acme Holdings A where both the buyer and seller account ID were `ACC-8888`.
 >
 > When Dataplex executes this assertion, it flags the transaction immediately. Look at the terminal scorecard: our overall quality score drops to 55.56% across our test suite (flagging 4 injected SLA anomalies, headlined by our wash trade), and our executive status switches to `RED (CRITICAL: Anti-Wash Trading Breach)`.
 >
 > Notice what just happened: our data platform didn't just check if the data was formatted correctly—it actively protected the regulatory integrity of our market. This bridges the gap between IT data engineering and the Chief Risk Officer's surveillance mandate."
 
-### Anticipated MAS TRM Q&A
+### Anticipated TRM Guidelines Q&A
 
 #### Q1 (Chief Risk Officer):
 *"In institutional trading, wash trading often involves different subsidiary account numbers with the same ultimate beneficiary. Can this rule handle beneficial ownership mapping?"*
 - **Technical Answer**:
-  "Yes. Because Dataplex supports custom SQL assertions (`sqlAssertion`), the contract can execute multi-table joins against SGX's Central Depository (CDP) beneficial ownership register. The assertion query would join `buyer_id` and `seller_id` against the `account_ubo` mapping table and flag any match where `buyer_ubo_id == seller_ubo_id`."
+  "Yes. Because Dataplex supports custom SQL assertions (`sqlAssertion`), the contract can execute multi-table joins against ACX's Central Clearing Depository beneficial ownership register. The assertion query would join `buyer_id` and `seller_id` against the `account_ubo` mapping table and flag any match where `buyer_ubo_id == seller_ubo_id`."
 
 #### Q2 (Head of Securities Trading):
 *"Can a detected wash trade automatically freeze the trading privileges of the offending broker account?"*
@@ -516,21 +516,21 @@ This guide provides the complete, slide-by-slide executive walkthrough for demon
 ┌───────────────────────────────────────────────────────────────────────────────┐
 │ DATAPLEX KNOWLEDGE CATALOG - DATA PRODUCT VIEW                                │
 ├───────────────────────────────────────────────────────────────────────────────┤
-│ Entry: sgx_market_data.equity_trades (Entry Group: @bigquery)                 │
-│ Display Name: SGX Equities Market Data Feed                                   │
+│ Entry: acx_market_data.equity_trades (Entry Group: @bigquery)                 │
+│ Display Name: ACX Equities Market Data Feed                                   │
 │ Governance Tier: TIER_1_CRITICAL                                              │
 │                                                                               │
-│ ATTACHED ASPECT: data-contract-spec (MAS TRM Section 8 Compliant)             │
+│ ATTACHED ASPECT: data-contract-spec (TRM Guidelines Section 8 Compliant)             │
 │ ┌─────────────────────────┬─────────────────────────────────────────────────┐ │
 │ │ Field                   │ Value                                           │ │
 │ ├─────────────────────────┼─────────────────────────────────────────────────┤ │
-│ │ contract_id             │ urn:datacontract:sgx:equity_trades              │ │
+│ │ contract_id             │ urn:datacontract:acx:equity_trades              │ │
 │ │ contract_version        │ 1.0.0                                           │ │
 │ │ domain                  │ equities_market                                 │ │
 │ │ data_owner              │ marketdata-ops@example.com                      │ │
 │ │ criticality_tier        │ TIER_1_CRITICAL                                 │ │
 │ │ freshness_sla_hours     │ 2                                               │ │
-│ │ regulatory_standard     │ MAS TRM Section 8                               │ │
+│ │ regulatory_standard     │ TRM Guidelines Section 8                               │ │
 │ │ last_audit_timestamp    │ 2026-09-14T00:00:00Z                            │ │
 │ │ dq_scorecard_status     │ GREEN                                           │ │
 │ └─────────────────────────┴─────────────────────────────────────────────────┘ │
@@ -541,14 +541,14 @@ This guide provides the complete, slide-by-slide executive walkthrough for demon
 
 ### Objective & Key Takeaway
 - **Objective**: Demonstrate how data contracts elevate raw physical tables into governed, discoverable, self-service Data Products with attached SLAs and compliance metadata.
-- **Key Takeaway**: Self-service compliance: Trading desks, quants, and compliance analysts discover data through Knowledge Catalog with complete transparency into ownership, SLAs, and MAS TRM certification.
+- **Key Takeaway**: Self-service compliance: Trading desks, quants, and compliance analysts discover data through Knowledge Catalog with complete transparency into ownership, SLAs, and TRM Guidelines certification.
 
 ### Terminal Commands & Console Click-Path
 - **Terminal Commands**:
   ```bash
   cat config/aspect_contract_template.yaml
   cat config/table_aspect_payload.yaml
-  gcloud dataplex entries lookup "projects/$PROJECT_ID/locations/asia-southeast1/entryGroups/@bigquery/entries/bigquery.googleapis.com/projects/$PROJECT_ID/datasets/sgx_market_data/tables/equity_trades" --view=FULL
+  gcloud dataplex entries lookup "projects/$PROJECT_ID/locations/asia-southeast1/entryGroups/@bigquery/entries/bigquery.googleapis.com/projects/$PROJECT_ID/datasets/acx_market_data/tables/equity_trades" --view=FULL
   ```
 - **Console Click-Path**:
   1. Open **Google Cloud Console** -> **Dataplex** -> **Search**.
@@ -566,12 +566,12 @@ This guide provides the complete, slide-by-slide executive walkthrough for demon
 > Our contract ID and semantic version (1.0.0).
 > Our domain and data owner: `marketdata-ops@example.com`.
 > Our operational criticality tier: `TIER_1_CRITICAL`.
-> Our regulatory governance standard: MAS TRM Section 8.
+> Our regulatory governance standard: TRM Guidelines Section 8.
 > And our certified post-remediation baseline Data Quality scorecard status (`GREEN`).
 >
 > When a quantitative trader or risk analyst accesses this data product in BigQuery, they don't have to call data engineering to ask if the data is fresh or who owns it. The contract metadata, SLAs, and automated quality badges are visible directly in their interface. Governance is no longer an obstacle to velocity—it is the foundation of trust."
 
-### Anticipated MAS TRM Q&A
+### Anticipated TRM Guidelines Q&A
 
 #### Q1 (Head of Technology Risk):
 *"How does Dataplex Knowledge Catalog prevent unauthorized users from tampering with contract aspects or compliance tags?"*
@@ -613,7 +613,7 @@ This guide provides the complete, slide-by-slide executive walkthrough for demon
 │ Violating Rules: 4 SLA violations (Price <= 0, Volume <= 0, Freshness, Wash) │
 │ Violating Records: 1 row failed per rule (4 anomalous test rows detected)     │
 │ Executable Forensic Inspection Query:                                         │
-│   SELECT * FROM `sgx_market_data.equity_trades` WHERE buyer_id = seller_id   │
+│   SELECT * FROM `acx_market_data.equity_trades` WHERE buyer_id = seller_id   │
 └───────────────────────────────────────────────────────────────────────────────┘
 ```
 
@@ -625,7 +625,7 @@ This guide provides the complete, slide-by-slide executive walkthrough for demon
 - **Terminal Commands**:
   ```bash
   bq query --use_legacy_sql=false < sql/query_executive_scorecard.sql
-  bq query --use_legacy_sql=false "SELECT trade_id, instrument_code, price, buyer_id, seller_id FROM \`$PROJECT_ID.sgx_market_data.equity_trades\` WHERE buyer_id = seller_id"
+  bq query --use_legacy_sql=false "SELECT trade_id, instrument_code, price, buyer_id, seller_id FROM \`$PROJECT_ID.acx_market_data.equity_trades\` WHERE buyer_id = seller_id"
   ```
 - **Console Click-Path**:
   1. Open **BigQuery Studio**.
@@ -647,7 +647,7 @@ This guide provides the complete, slide-by-slide executive walkthrough for demon
 >
 > I copy that generated query, paste it into BigQuery, and immediately inspect the violating trade ID, price, and broker accounts. Our Mean-Time-To-Detect is zero, and our Mean-Time-To-Resolve has dropped from 8 hours to 8 seconds."
 
-### Anticipated MAS TRM Q&A
+### Anticipated TRM Guidelines Q&A
 
 #### Q1 (Chief Risk Officer):
 *"How does Query 1 handle edge cases where no scans have run yet without crashing or generating misleading green scorecards?"*
@@ -655,19 +655,19 @@ This guide provides the complete, slide-by-slide executive walkthrough for demon
   "Following our rigorous adversarial audits, Query 1 uses `SAFE_DIVIDE` to prevent division-by-zero crashes on empty tables and includes an explicit case: `WHEN COUNT(*) = 0 THEN 'NO DATA (No DataScan Executions Found)'`. This guarantees that an uninitialized or failing scanner can never falsely report a compliant GREEN status to the board."
 
 #### Q2 (Head of Technology Risk):
-*"How long are historical Dataplex scorecard results preserved for MAS statutory audit inspections?"*
+*"How long are historical Dataplex scorecard results preserved for statutory audit inspections?"*
 - **Technical Answer**:
-  "Results are written to the partitioned table `dq_export_results` in BigQuery. In enterprise production, daily scan records can be retained per statutory requirements (e.g. 7 years) using BigQuery table partition expiration policies and automated archival to Cloud Storage, fully satisfying MAS statutory recordkeeping mandates."
+  "Results are written to the partitioned table `dq_export_results` in BigQuery. In enterprise production, daily scan records can be retained per statutory requirements (e.g. 7 years) using BigQuery table partition expiration policies and automated archival to Cloud Storage, fully satisfying statutory recordkeeping mandates."
 
 ---
 
-## Slide 10: Operational Playbook, ROI & Migration Strategy for SGX
+## Slide 10: Operational Playbook, ROI & Migration Strategy for ACX
 
 ### Visual Phased Rollout Roadmap
 
 ```
 ┌───────────────────────────────────────────────────────────────────────────────┐
-│ SGX PRODUCTION ADOPTION ROADMAP (ZERO-RISK PHASED ROLLOUT)                    │
+│ ACX PRODUCTION ADOPTION ROADMAP (ZERO-RISK PHASED ROLLOUT)                    │
 ├───────────────────────────────────────────────────────────────────────────────┤
 │ PHASE 1: SHADOW ENFORCEMENT (Weeks 1-4)                                       │
 │ - Validate Avro schemas via shadow topics & `schemas validate-message`.       │
@@ -681,18 +681,18 @@ This guide provides the complete, slide-by-slide executive walkthrough for demon
 │                                                                               │
 │ PHASE 3: FULL PERIMETER DEFENSE (Weeks 9-12)                                  │
 │ - Turn on synchronous wire rejection (INVALID_ARGUMENT) on Pub/Sub topics.    │
-│ - Mandate ODCS contracts in CI/CD for all new SGX data products.              │
+│ - Mandate ODCS contracts in CI/CD for all new ACX data products.              │
 │ - Bind Knowledge Catalog Aspect Types for exchange-wide data mesh discovery.  │
 ├───────────────────────────────────────────────────────────────────────────────┤
 │ BUSINESS ROI SUMMARY:                                                         │
 │ * 95% reduction in downstream data incident triage hours (~1,200 hrs/yr saved)│
 │ * Zero data loss (RPO=0) via BigQuery Direct Subscriptions + DLQ              │
-│ * 100% compliance audit readiness under MAS TRM Section 8                     │
+│ * 100% compliance audit readiness under TRM Guidelines Section 8                     │
 └───────────────────────────────────────────────────────────────────────────────┘
 ```
 
 ### Objective & Key Takeaway
-- **Objective**: Provide SGX leadership with a risk-free, 3-phase adoption playbook and business ROI justification for enterprise-wide data contracts.
+- **Objective**: Provide ACX leadership with a risk-free, 3-phase adoption playbook and business ROI justification for enterprise-wide data contracts.
 - **Key Takeaway**: Zero-risk adoption: Phased migration protects existing trading flows while systematically elevating exchange-wide data quality and regulatory posture.
 
 ### Terminal Commands & Console Click-Path
@@ -706,7 +706,7 @@ This guide provides the complete, slide-by-slide executive walkthrough for demon
   Showcase the repository root containing the 3 master lifecycle scripts: `setup.sh`, `run_demo.sh`, `cleanup.sh`.
 
 ### Verbatim Executive Speaking Script
-> "To conclude, technology is only as good as its rollout strategy. In regulated financial market infrastructure (such as SGX), systems cannot tolerate unplanned downtime or trading disruption.
+> "To conclude, technology is only as good as its rollout strategy. In regulated financial market infrastructure (such as ACX), systems cannot tolerate unplanned downtime or trading disruption.
 >
 > We propose a pragmatic 12-week, 3-phase migration strategy:
 > In Phase 1, Shadow Enforcement: We validate payloads against registered Pub/Sub schemas via shadow topics and `gcloud pubsub schemas validate-message` while activating Dataplex Auto Data Quality scans on BigQuery. Zero traffic is blocked, establishing baseline data quality metrics across all trading books.
@@ -716,13 +716,13 @@ This guide provides the complete, slide-by-slide executive walkthrough for demon
 > The business ROI is compelling:
 > We eliminate 95% of manual data incident triage, saving an estimated 1,200 senior engineering hours annually.
 > We achieve a true zero-data-loss architecture with sub-millisecond wire performance.
-> And we deliver 100% auditable compliance with MAS Technology Risk Management Section 8 guidelines.
+> And we deliver 100% auditable compliance with Technology Risk Management Section 8 guidelines.
 >
 > Everything you have seen today is fully automated in three idempotent scripts: `setup.sh` to provision the environment, `run_demo.sh` to execute the end-to-end verification, and `cleanup.sh` to tear it down cleanly.
 >
 > Thank you, and we welcome your questions."
 
-### Anticipated MAS TRM Q&A
+### Anticipated TRM Guidelines Q&A
 
 #### Q1 (Chief Risk Officer):
 *"What is our emergency rollback procedure if an active wire schema rejection blocks a critical broker during market open?"*

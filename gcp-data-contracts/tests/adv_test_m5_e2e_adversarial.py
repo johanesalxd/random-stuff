@@ -148,8 +148,8 @@ class TestMilestone5E2EAdversarial(unittest.TestCase):
         )
         ddl = (REPO_ROOT / "sql" / "create_trades_table.sql").read_text(encoding="utf-8")
         self.assertTrue(
-            "CREATE TABLE IF NOT EXISTS `${PROJECT_ID}.sgx_market_data.equity_trades`" in ddl
-            or "CREATE OR REPLACE TABLE `${PROJECT_ID}.sgx_market_data.equity_trades`" in ddl
+            "CREATE TABLE IF NOT EXISTS `${PROJECT_ID}.acx_market_data.equity_trades`" in ddl
+            or "CREATE OR REPLACE TABLE `${PROJECT_ID}.acx_market_data.equity_trades`" in ddl
         )
 
         check_res = subprocess.run(

@@ -1,8 +1,8 @@
 {
   "type": "record",
   "name": "TradeEvent",
-  "namespace": "com.sgx.equity",
-  "doc": "SGX Real-Time Equity Trade Event Schema v1",
+  "namespace": "com.acx.equity",
+  "doc": "ACX Real-Time Equity Trade Event Schema v1",
   "fields": [
     {
       "name": "trade_id",
@@ -12,12 +12,12 @@
     {
       "name": "instrument_code",
       "type": "string",
-      "doc": "SGX security ticker symbol (e.g. D05.SI, Z74.SI)"
+      "doc": "ACX security ticker symbol (e.g. Q04.XA, Q09.XA)"
     },
     {
       "name": "price",
       "type": "double",
-      "doc": "Execution trade price in SGD"
+      "doc": "Execution trade price in XTS"
     },
     {
       "name": "volume",

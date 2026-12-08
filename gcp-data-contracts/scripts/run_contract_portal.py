@@ -173,7 +173,7 @@ def build_scorecard_profiles(
     spec_path = REPO_ROOT / "config" / "dataplex_dq_spec.yaml"
     sim = OfflineSimulationEngine(
         project_id="demo-project",
-        dataset_id="sgx_market_data",
+        dataset_id="acx_market_data",
         table_id="equity_trades",
         spec_file=spec_path,
     )
@@ -197,7 +197,7 @@ def build_scorecard_profiles(
     )
     raw_profile = {
         "asset_id": "equity-trades-raw",
-        "table_fqn": "sgx_market_data.equity_trades",
+        "table_fqn": "acx_market_data.equity_trades",
         "title": "Raw Landing Table (Zero-ETL Stream)",
         "subtitle": "Unfiltered Pub/Sub Storage Write API ingress table (14 evaluated rows: 10 conforming + 4 injected anomalies)",
         "rows_evaluated": len(raw_records),
@@ -227,7 +227,7 @@ def build_scorecard_profiles(
     )
     curated_profile = {
         "asset_id": "equity-trades-curated",
-        "table_fqn": "sgx_market_data.equity_trades_curated",
+        "table_fqn": "acx_market_data.equity_trades_curated",
         "title": "Curated Contract View (Consumer Certified)",
         "subtitle": f"Contract-enforced analytical view ({len(curated_records)} certified rows passing all 9 predicates + 2 derived columns)",
         "rows_evaluated": len(curated_records),
@@ -452,12 +452,12 @@ def build_quarantine_samples(
             "disposition": "HTTP 400 INVALID_ARGUMENT (Blocked at Ingress)",
             "rule_triggered": "Avro Schema Contract (schemas/trade_event_v1.avsc)",
             "trade_id": "TR-MALFORMED-WIRE-001",
-            "instrument_code": "D05.SI",
+            "instrument_code": "Q04.XA",
             "summary": "Upstream publisher attempted to send string 'INVALID_PRICE' for numeric field `price` and omitted required `buyer_id`. Blocked before reaching BigQuery.",
             "payload_json": json.dumps(
                 {
                     "trade_id": "TR-MALFORMED-WIRE-001",
-                    "instrument_code": "D05.SI",
+                    "instrument_code": "Q04.XA",
                     "price": "INVALID_PRICE_STRING",
                     "volume": 1000,
                 },
@@ -466,19 +466,19 @@ def build_quarantine_samples(
         },
         {
             "gate": "Gate 2 — BigQuery Direct Subscription DLQ Routing",
-            "disposition": "Routed to Dead-Letter Topic (sgx-equity-trades-dlq-topic)",
+            "disposition": "Routed to Dead-Letter Topic (acx-equity-trades-dlq-topic)",
             "rule_triggered": "BigQuery Storage Write API Type / Constraint Mismatch",
             "trade_id": "TR-DLQ-OVERFLOW-002",
-            "instrument_code": "Z74.SI",
+            "instrument_code": "Q09.XA",
             "summary": "Unparseable timestamp format (`NOT_A_UTC_TIMESTAMP`) rejected by BigQuery table schema and preserved in DLQ with zero data loss.",
             "payload_json": json.dumps(
                 {
                     "trade_id": "TR-DLQ-OVERFLOW-002",
-                    "instrument_code": "Z74.SI",
+                    "instrument_code": "Q09.XA",
                     "price": 31.25,
                     "volume": 500,
-                    "buyer_id": "BROKER_UOB_01",
-                    "seller_id": "BROKER_DBS_02",
+                    "buyer_id": "BROKER_BKC_01",
+                    "seller_id": "BROKER_BKA_02",
                     "trade_timestamp": "NOT_A_UTC_TIMESTAMP",
                     "trade_status": "EXECUTED",
                 },
@@ -490,7 +490,7 @@ def build_quarantine_samples(
             "disposition": "Excluded from Curated Contract View (Flagged in Raw Table)",
             "rule_triggered": "Anti-Wash Trading & Validity Rules (buyer_id != seller_id, price > 0)",
             "trade_id": str(wash_row.get("trade_id", "TR-VIOL-WASH-004")),
-            "instrument_code": str(wash_row.get("instrument_code", "Z74.SI")),
+            "instrument_code": str(wash_row.get("instrument_code", "Q09.XA")),
             "summary": (
                 f"Injected synthetic anomalies `{wash_row.get('trade_id')}` "
                 f"(self-trade `{wash_row.get('buyer_id')}`) and `{neg_row.get('trade_id')}` "
@@ -673,7 +673,7 @@ def build_snapshot(
             "raw_table": table_id,
             "curated_view": f"{table_id}_curated",
             "regulatory_standard": str(
-                raw_aspect.get("regulatory_standard", "MAS TRM Section 8")
+                raw_aspect.get("regulatory_standard", "TRM Guidelines Section 8")
             ),
             "criticality_tier": str(
                 raw_aspect.get("criticality_tier", "TIER_1_CRITICAL")
@@ -681,7 +681,7 @@ def build_snapshot(
             "freshness_sla_hours": int(raw_aspect.get("freshness_sla_hours", 2)),
             "refresh_cadence": {
                 "frequency": str(rc_data.get("frequency", "Daily")),
-                "refreshTime": str(rc_data.get("refreshTime", "09:00 SGT")),
+                "refreshTime": str(rc_data.get("refreshTime", "01:00 UTC")),
             },
         },
         "data_product": product_cfg.get("data_product", {}),
@@ -730,7 +730,7 @@ def render_portal_html(snapshot: Dict[str, Any]) -> str:
     fresh_h = int(meta.get("freshness_sla_hours", 2))
     rc = meta.get("refresh_cadence", {})
     rc_label = html.escape(
-        f"Dataplex Cadence Aspect: {rc.get('frequency', 'Daily')} ({rc.get('refreshTime', '09:00 SGT')}) • ODCS Freshness SLA: <= {fresh_h}h"
+        f"Dataplex Cadence Aspect: {rc.get('frequency', 'Daily')} ({rc.get('refreshTime', '01:00 UTC')}) • ODCS Freshness SLA: <= {fresh_h}h"
     )
 
     return f"""<!DOCTYPE html>
@@ -1147,7 +1147,7 @@ def render_portal_html(snapshot: Dict[str, Any]) -> str:
           <div id="active-grade-score" style="font-size:22px;font-weight:800;"></div>
           <div id="active-grade-label" style="font-size:12.5px;font-weight:600;color:var(--muted);"></div>
           <div style="font-size:11px;color:var(--muted);margin-top:6px;">
-            Note: 5-tier A&ndash;E scale extends Singapore HPB 4-grade (A&ndash;D) Nutri-Grade to distinguish 6/9 (D) vs &le;5/9 (E) rule breaches.
+            Note: 5-tier A&ndash;E scale extends standard 4-grade (A&ndash;D) Nutri-Grade to distinguish 6/9 (D) vs &le;5/9 (E) rule breaches.
           </div>
         </div>
         <div>
@@ -1186,7 +1186,7 @@ def render_portal_html(snapshot: Dict[str, Any]) -> str:
     <section class="card">
       <div class="section-title">
         <span>4. Three-Gate Defense-in-Depth &amp; Quarantine (DLQ) Payload Inspector</span>
-        <span style="font-size:12px;color:var(--muted);">Zero Data Loss &bull; Deterministic Quarantine &bull; MAS TRM Section 8 Audit Trail</span>
+        <span style="font-size:12px;color:var(--muted);">Zero Data Loss &bull; Deterministic Quarantine &bull; TRM Guidelines Section 8 Audit Trail</span>
       </div>
       <div id="quarantine-container" class="quarantine-grid"></div>
     </section>

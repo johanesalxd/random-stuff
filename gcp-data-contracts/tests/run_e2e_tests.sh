@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # ==============================================================================
-# SGX Google Cloud Data Contracts - Master E2E Test Runner
+# ACX Google Cloud Data Contracts - Master E2E Test Runner
 # ==============================================================================
 # Executes opaque-box test suites across Tiers 1-4 with colorized reporting,
 # execution statistics, and deterministic exit codes.
@@ -28,7 +28,7 @@ VERBOSE=false
 
 print_banner() {
     echo -e "${BOLD}${CYAN}========================================================================${RESET}"
-    echo -e "${BOLD}${CYAN}   SGX GOOGLE CLOUD DATA CONTRACTS - E2E TEST SUITE RUNNER              ${RESET}"
+    echo -e "${BOLD}${CYAN}   ACX GOOGLE CLOUD DATA CONTRACTS - E2E TEST SUITE RUNNER              ${RESET}"
     echo -e "${BOLD}${CYAN}   Defense-in-Depth Contract Verification (Tiers 1 - 4)                ${RESET}"
     echo -e "${BOLD}${CYAN}========================================================================${RESET}"
     echo -e "${GRAY}Project Root: ${PROJECT_ROOT}${RESET}"
@@ -45,7 +45,7 @@ show_help() {
     echo -e "                           ${CYAN}1${RESET}: Feature Coverage (Compiler, Contract, Avro, DDL, DQ Spec)"
     echo -e "                           ${CYAN}2${RESET}: Boundary & Corner Cases (Nulls, Malformed, Zero/Negative, Wash Trade)"
     echo -e "                           ${CYAN}3${RESET}: Cross-Feature Combinations (Integration Pipelines & Oracles)"
-    echo -e "                           ${CYAN}4${RESET}: Realistic SGX Workloads (Happy Path, Ingress Rejection, SLAs)"
+    echo -e "                           ${CYAN}4${RESET}: Realistic ACX Workloads (Happy Path, Ingress Rejection, SLAs)"
     echo -e "  -a, --all              Run all test tiers (Tiers 1, 2, 3, 4) [default]"
     echo -e "  -v, --verbose          Enable verbose test output (unittest -v)"
     echo -e "  -h, --help             Display this help message and exit"
@@ -182,13 +182,13 @@ case "${TIER}" in
         run_tier 3 "test_tier3_combinations.py" "Cross-Feature Combinations & Pipelines"
         ;;
     4)
-        run_tier 4 "test_tier4_workloads.py" "Realistic SGX Workload Simulations"
+        run_tier 4 "test_tier4_workloads.py" "Realistic ACX Workload Simulations"
         ;;
     all)
         run_tier 1 "test_tier1_feature.py" "Feature Coverage (Contract, Compiler, Avro, DDL, DQ Spec)"
         run_tier 2 "test_tier2_boundary.py" "Boundary & Corner Cases (Nulls, Malformed, Zero/Negative, Wash Trade)"
         run_tier 3 "test_tier3_combinations.py" "Cross-Feature Combinations & Pipelines"
-        run_tier 4 "test_tier4_workloads.py" "Realistic SGX Workload Simulations"
+        run_tier 4 "test_tier4_workloads.py" "Realistic ACX Workload Simulations"
         ;;
     *)
         echo -e "${RED}Invalid tier specified: ${TIER}${RESET}"

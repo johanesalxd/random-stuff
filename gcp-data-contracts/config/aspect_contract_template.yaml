@@ -1,6 +1,6 @@
 # ==============================================================================
 # Dataplex Knowledge Catalog Aspect Type Definition
-# Contract: SGX Market Data Governance & MAS TRM Section 8 Contract Metadata
+# Contract: ACX Market Data Governance & TRM Guidelines Section 8 Contract Metadata
 # ==============================================================================
 name: DataContractSpec
 type: record
@@ -46,7 +46,7 @@ recordFields:
     index: 5
     annotations:
       displayName: "Criticality Tier"
-      description: "MAS TRM Section 8 system and data criticality tier"
+      description: "TRM Guidelines Section 8 system and data criticality tier"
     constraints:
       required: true
     enumValues:
@@ -71,7 +71,7 @@ recordFields:
     index: 7
     annotations:
       displayName: "Regulatory Standard"
-      description: "Compliance and regulatory governance standard (e.g. MAS TRM Section 8)"
+      description: "Compliance and regulatory governance standard (e.g. TRM Guidelines Section 8)"
     constraints:
       required: true
 

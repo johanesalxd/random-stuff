@@ -1,13 +1,13 @@
 -- =============================================================================
--- SGX Data Contracts: Dataplex Auto Data Quality Export Table DDL
--- Table: ${PROJECT_ID}.sgx_market_data.dq_export_results
+-- ACX Data Contracts: Dataplex Auto Data Quality Export Table DDL
+-- Table: ${PROJECT_ID}.acx_market_data.dq_export_results
 -- Compatible with Google Cloud Dataplex Auto DQ BigQuery Export Schema
 -- Schema Version: 1_6_0 (captured from live Dataplex Auto DQ export)
 -- Partitioning: Daily by job_start_time
 -- Clustering: rule_dimension, rule_passed, rule_type
 -- =============================================================================
 
-CREATE TABLE IF NOT EXISTS `${PROJECT_ID}.sgx_market_data.dq_export_results`
+CREATE TABLE IF NOT EXISTS `${PROJECT_ID}.acx_market_data.dq_export_results`
 (
   data_quality_scan STRUCT<
     resource_name STRING,
@@ -88,6 +88,6 @@ CREATE TABLE IF NOT EXISTS `${PROJECT_ID}.sgx_market_data.dq_export_results`
 PARTITION BY DATE(job_start_time)
 CLUSTER BY rule_dimension, rule_passed, rule_type
 OPTIONS(
-  description="Dataplex Auto Data Quality scan execution history for SGX Equity Trades",
+  description="Dataplex Auto Data Quality scan execution history for ACX Equity Trades",
   labels=[("goog-dataplex-datascan-export-table-schema-version", "1_6_0")]
 );

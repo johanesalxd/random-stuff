@@ -33,7 +33,7 @@ from scripts.run_dataplex_scan import (
 from tests.test_helpers import (
     PROJECT_ROOT,
     DataplexSpecEvaluator,
-    SGXTradeFixtures,
+    ACXTradeFixtures,
 )
 
 
@@ -71,7 +71,7 @@ class TestRule1FreshnessBoundaries(unittest.TestCase):
         fixed_now = datetime(2026, 9, 14, 12, 0, 0, tzinfo=timezone.utc)
         exact_2h = (fixed_now - timedelta(hours=2)).isoformat()
 
-        record = SGXTradeFixtures.get_valid_trade_batch(1)[0]
+        record = ACXTradeFixtures.get_valid_trade_batch(1)[0]
         record["trade_timestamp"] = exact_2h
 
         with patch("scripts.run_dataplex_scan.datetime") as mock_dt:
@@ -93,7 +93,7 @@ class TestRule1FreshnessBoundaries(unittest.TestCase):
         fixed_now = datetime(2026, 9, 14, 12, 0, 0, tzinfo=timezone.utc)
         stale_2h_1s = (fixed_now - timedelta(hours=2, seconds=1)).isoformat()
 
-        record = SGXTradeFixtures.get_valid_trade_batch(1)[0]
+        record = ACXTradeFixtures.get_valid_trade_batch(1)[0]
         record["trade_timestamp"] = stale_2h_1s
 
         with patch("scripts.run_dataplex_scan.datetime") as mock_dt:
@@ -116,7 +116,7 @@ class TestRule1FreshnessBoundaries(unittest.TestCase):
         fixed_now = datetime(2026, 9, 14, 12, 0, 0, tzinfo=timezone.utc)
         future_5m = (fixed_now + timedelta(minutes=5)).isoformat()
 
-        record = SGXTradeFixtures.get_valid_trade_batch(1)[0]
+        record = ACXTradeFixtures.get_valid_trade_batch(1)[0]
         record["trade_timestamp"] = future_5m
 
         with patch("scripts.run_dataplex_scan.datetime") as mock_dt:
@@ -141,7 +141,7 @@ class TestRule1FreshnessBoundaries(unittest.TestCase):
         for offset in stale_offsets:
             with self.subTest(offset=str(offset)):
                 ts = (fixed_now - offset).isoformat()
-                record = SGXTradeFixtures.get_valid_trade_batch(1)[0]
+                record = ACXTradeFixtures.get_valid_trade_batch(1)[0]
                 record["trade_timestamp"] = ts
 
                 with patch("scripts.run_dataplex_scan.datetime") as mock_dt:
@@ -156,7 +156,7 @@ class TestRule1FreshnessBoundaries(unittest.TestCase):
 
     def test_freshness_malformed_timestamp_fails(self):
         """Stress test: Unparseable timestamp string fails evaluation gracefully."""
-        record = SGXTradeFixtures.get_valid_trade_batch(1)[0]
+        record = ACXTradeFixtures.get_valid_trade_batch(1)[0]
         record["trade_timestamp"] = "NOT_A_VALID_TIMESTAMP"
 
         results = self.engine.evaluate_rules(self.spec, [record])
@@ -192,7 +192,7 @@ class TestRule2CompletenessBoundaries(unittest.TestCase):
 
     def test_null_in_trade_id_only_fails_trade_id_rule(self):
         """Injecting NULL into trade_id fails trade_id rule but other completeness rules pass."""
-        record = SGXTradeFixtures.get_valid_trade_batch(1)[0]
+        record = ACXTradeFixtures.get_valid_trade_batch(1)[0]
         record["trade_id"] = None
 
         results = self.engine.evaluate_rules(self.spec, [record])
@@ -208,7 +208,7 @@ class TestRule2CompletenessBoundaries(unittest.TestCase):
 
     def test_null_in_instrument_code_only_fails_instrument_code_rule(self):
         """Injecting NULL into instrument_code fails instrument_code rule while others pass."""
-        record = SGXTradeFixtures.get_valid_trade_batch(1)[0]
+        record = ACXTradeFixtures.get_valid_trade_batch(1)[0]
         record["instrument_code"] = None
 
         results = self.engine.evaluate_rules(self.spec, [record])
@@ -222,7 +222,7 @@ class TestRule2CompletenessBoundaries(unittest.TestCase):
 
     def test_null_in_price_only_fails_price_rule(self):
         """Injecting NULL into price fails price completeness rule while others pass."""
-        record = SGXTradeFixtures.get_valid_trade_batch(1)[0]
+        record = ACXTradeFixtures.get_valid_trade_batch(1)[0]
         record["price"] = None
 
         results = self.engine.evaluate_rules(self.spec, [record])
@@ -236,7 +236,7 @@ class TestRule2CompletenessBoundaries(unittest.TestCase):
 
     def test_null_in_volume_only_fails_volume_rule(self):
         """Injecting NULL into volume fails volume completeness rule while others pass."""
-        record = SGXTradeFixtures.get_valid_trade_batch(1)[0]
+        record = ACXTradeFixtures.get_valid_trade_batch(1)[0]
         record["volume"] = None
 
         results = self.engine.evaluate_rules(self.spec, [record])
@@ -250,7 +250,7 @@ class TestRule2CompletenessBoundaries(unittest.TestCase):
 
     def test_all_four_columns_null_simultaneously(self):
         """Injecting NULL across all 4 columns simultaneously fails all 4 completeness rules."""
-        record = SGXTradeFixtures.get_valid_trade_batch(1)[0]
+        record = ACXTradeFixtures.get_valid_trade_batch(1)[0]
         for col in self.required_cols:
             record[col] = None
 
@@ -299,7 +299,7 @@ class TestRule3RangeChecksBoundaries(unittest.TestCase):
 
     def test_price_boundary_zero_rejected(self):
         """Boundary test: Price $0.00 must FAIL range check when strictMinEnabled: true."""
-        record = SGXTradeFixtures.get_valid_trade_batch(1)[0]
+        record = ACXTradeFixtures.get_valid_trade_batch(1)[0]
         record["price"] = 0.00
 
         results = self.engine.evaluate_rules(self.spec, [record])
@@ -312,7 +312,7 @@ class TestRule3RangeChecksBoundaries(unittest.TestCase):
         """Stress test: Negative prices (-0.0001, -1.0, -100.0) must FAIL range check."""
         for neg_p in [-0.0001, -0.01, -1.0, -100.0, -999999.0]:
             with self.subTest(price=neg_p):
-                record = SGXTradeFixtures.get_valid_trade_batch(1)[0]
+                record = ACXTradeFixtures.get_valid_trade_batch(1)[0]
                 record["price"] = neg_p
                 results = self.engine.evaluate_rules(self.spec, [record])
                 price_range = next(r for r in results if r.column == "price" and r.rule_type == "Range Check")
@@ -322,7 +322,7 @@ class TestRule3RangeChecksBoundaries(unittest.TestCase):
         """Boundary test: Strictly positive price (0.0001, 0.01) must PASS range check."""
         for pos_p in [0.0001, 0.001, 0.01, 1.0, 35.80]:
             with self.subTest(price=pos_p):
-                record = SGXTradeFixtures.get_valid_trade_batch(1)[0]
+                record = ACXTradeFixtures.get_valid_trade_batch(1)[0]
                 record["price"] = pos_p
                 results = self.engine.evaluate_rules(self.spec, [record])
                 price_range = next(r for r in results if r.column == "price" and r.rule_type == "Range Check")
@@ -330,7 +330,7 @@ class TestRule3RangeChecksBoundaries(unittest.TestCase):
 
     def test_volume_boundary_zero_rejected(self):
         """Boundary test: Volume 0 must FAIL range check when strictMinEnabled: true."""
-        record = SGXTradeFixtures.get_valid_trade_batch(1)[0]
+        record = ACXTradeFixtures.get_valid_trade_batch(1)[0]
         record["volume"] = 0
 
         results = self.engine.evaluate_rules(self.spec, [record])
@@ -343,7 +343,7 @@ class TestRule3RangeChecksBoundaries(unittest.TestCase):
         """Stress test: Negative volumes (-1, -100, -5000) must FAIL range check."""
         for neg_v in [-1, -10, -500, -10000]:
             with self.subTest(volume=neg_v):
-                record = SGXTradeFixtures.get_valid_trade_batch(1)[0]
+                record = ACXTradeFixtures.get_valid_trade_batch(1)[0]
                 record["volume"] = neg_v
                 results = self.engine.evaluate_rules(self.spec, [record])
                 vol_range = next(r for r in results if r.column == "volume" and r.rule_type == "Range Check")
@@ -351,7 +351,7 @@ class TestRule3RangeChecksBoundaries(unittest.TestCase):
 
     def test_minimum_positive_volume_passes(self):
         """Boundary test: Volume = 1 share must PASS range check."""
-        record = SGXTradeFixtures.get_valid_trade_batch(1)[0]
+        record = ACXTradeFixtures.get_valid_trade_batch(1)[0]
         record["volume"] = 1
 
         results = self.engine.evaluate_rules(self.spec, [record])
@@ -388,13 +388,13 @@ class TestRule4AntiWashTradingBoundaries(unittest.TestCase):
     def test_wash_trade_identical_counterparties_fails(self):
         """Stress test: Trade where buyer_id == seller_id must FAIL integrity rule."""
         identical_pairs = [
-            ("BROKER_DBS_01", "BROKER_DBS_01"),
-            ("BROKER_OCBC_02", "BROKER_OCBC_02"),
+            ("BROKER_BKA_01", "BROKER_BKA_01"),
+            ("BROKER_BKB_02", "BROKER_BKB_02"),
             ("WASH_TRADER_999", "WASH_TRADER_999"),
         ]
         for buyer, seller in identical_pairs:
             with self.subTest(buyer=buyer, seller=seller):
-                record = SGXTradeFixtures.get_valid_trade_batch(1)[0]
+                record = ACXTradeFixtures.get_valid_trade_batch(1)[0]
                 record["buyer_id"] = buyer
                 record["seller_id"] = seller
 
@@ -406,9 +406,9 @@ class TestRule4AntiWashTradingBoundaries(unittest.TestCase):
 
     def test_wash_trade_with_whitespace_stripping(self):
         """Stress test: Counterparties identical after trimming must FAIL integrity rule."""
-        record = SGXTradeFixtures.get_valid_trade_batch(1)[0]
-        record["buyer_id"] = "BROKER_DBS_01 "
-        record["seller_id"] = " BROKER_DBS_01"
+        record = ACXTradeFixtures.get_valid_trade_batch(1)[0]
+        record["buyer_id"] = "BROKER_BKA_01 "
+        record["seller_id"] = " BROKER_BKA_01"
 
         results = self.engine.evaluate_rules(self.spec, [record])
         wash_res = next(r for r in results if r.dimension == "INTEGRITY")
@@ -417,13 +417,13 @@ class TestRule4AntiWashTradingBoundaries(unittest.TestCase):
     def test_distinct_counterparties_pass(self):
         """Valid counterparty pairs must PASS integrity rule."""
         valid_pairs = [
-            ("BROKER_DBS_01", "BROKER_OCBC_02"),
-            ("BROKER_UOB_01", "BROKER_CITI_01"),
-            ("BROKER_HSBC_01", "BROKER_SCB_01"),
+            ("BROKER_BKA_01", "BROKER_BKB_02"),
+            ("BROKER_BKC_01", "BROKER_BKD_01"),
+            ("BROKER_BKF_01", "BROKER_BKE_01"),
         ]
         for buyer, seller in valid_pairs:
             with self.subTest(buyer=buyer, seller=seller):
-                record = SGXTradeFixtures.get_valid_trade_batch(1)[0]
+                record = ACXTradeFixtures.get_valid_trade_batch(1)[0]
                 record["buyer_id"] = buyer
                 record["seller_id"] = seller
 
@@ -521,7 +521,7 @@ class TestDataplexScanRunnerScript(unittest.TestCase):
             spec_data = yaml.safe_load(f)
 
         # 1. Perfectly conforming trade events -> GREEN
-        valid_trades = SGXTradeFixtures.get_valid_trade_batch(5)
+        valid_trades = ACXTradeFixtures.get_valid_trade_batch(5)
         evals_green = engine.evaluate_rules(spec_data, valid_trades)
         scorecard_green = engine.build_scorecard(evals_green)
         self.assertIn("GREEN", scorecard_green.executive_rag_status)
@@ -529,23 +529,23 @@ class TestDataplexScanRunnerScript(unittest.TestCase):
         self.assertEqual(scorecard_green.overall_score_pct, 100.0)
 
         # 2. Injected Wash Trade -> RED
-        wash_trade = SGXTradeFixtures.get_wash_trade_payload()
+        wash_trade = ACXTradeFixtures.get_wash_trade_payload()
         evals_red_wash = engine.evaluate_rules(spec_data, [wash_trade])
         scorecard_red_wash = engine.build_scorecard(evals_red_wash)
         self.assertIn("RED", scorecard_red_wash.executive_rag_status)
         self.assertIn("Anti-Wash Trading Breach", scorecard_red_wash.executive_rag_status)
 
         # 3. Injected Stale Trade -> RED
-        stale_trade = SGXTradeFixtures.get_stale_sla_payload(hours_ago=5.0)
+        stale_trade = ACXTradeFixtures.get_stale_sla_payload(hours_ago=5.0)
         evals_red_stale = engine.evaluate_rules(spec_data, [stale_trade])
         scorecard_red_stale = engine.build_scorecard(evals_red_stale)
         self.assertIn("RED", scorecard_red_stale.executive_rag_status)
 
         # 4. Injected Negative Price (Validity failure only, while integrity and freshness pass)
-        now_iso = SGXTradeFixtures.now_iso()
+        now_iso = ACXTradeFixtures.now_iso()
         val_bad_trade = {
             "trade_id": "TR-VAL-001",
-            "instrument_code": "D05.SI",
+            "instrument_code": "Q04.XA",
             "price": -10.0,
             "volume": 100,
             "buyer_id": "B1",
@@ -644,8 +644,8 @@ class TestDataplexSqlExpressionsOnBigQuery(unittest.TestCase):
           (buyer_id != seller_id) AS rule_pass,
           (buyer_id = seller_id) AS violation_detected
         FROM UNNEST([
-          STRUCT('wash_trade' AS label, 'BROKER_DBS_01' AS buyer_id, 'BROKER_DBS_01' AS seller_id),
-          STRUCT('legit_trade' AS label, 'BROKER_DBS_01' AS buyer_id, 'BROKER_OCBC_02' AS seller_id)
+          STRUCT('wash_trade' AS label, 'BROKER_BKA_01' AS buyer_id, 'BROKER_BKA_01' AS seller_id),
+          STRUCT('legit_trade' AS label, 'BROKER_BKA_01' AS buyer_id, 'BROKER_BKB_02' AS seller_id)
         ])
         """
         results = {r["label"]: r for r in self.run_bq_query(query)}

@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # ==============================================================================
-# SGX Google Cloud Data Contracts - End-to-End Demonstration Runner
+# ACX Google Cloud Data Contracts - End-to-End Demonstration Runner
 # 7-Stage Demonstration of Ingress Gates, Storage Write API & Dataplex Auto DQ
 # ==============================================================================
 set -euo pipefail
@@ -10,11 +10,11 @@ trap 'echo "[ERROR] run_demo.sh failed at line $LINENO" >&2' ERR
 # Default Configuration
 PROJECT_ID="${PROJECT_ID:-$(gcloud config get-value project 2>/dev/null || echo '')}"
 REGION="asia-southeast1"
-DATASET_ID="sgx_market_data"
+DATASET_ID="acx_market_data"
 TABLE_ID="equity_trades"
-TOPIC_ID="sgx-equity-trades-topic"
-DLQ_SUB_ID="sgx-equity-trades-dlq-sub"
-DATASCAN_ID="sgx-equity-trades-dq"
+TOPIC_ID="acx-equity-trades-topic"
+DLQ_SUB_ID="acx-equity-trades-dlq-sub"
+DATASCAN_ID="acx-equity-trades-dq"
 MODE="simulated"
 VERBOSE=false
 WAIT_DLQ=false
@@ -29,14 +29,14 @@ Executes the complete 7-stage Data Contracts demonstration.
 Options:
   --project-id=ID         GCP Project ID (default: current gcloud project)
   --region=REGION         GCP Region (default: asia-southeast1)
-  --dataset=DATASET       BigQuery dataset ID (default: sgx_market_data)
+  --dataset=DATASET       BigQuery dataset ID (default: acx_market_data)
   --table=TABLE           BigQuery table ID (default: equity_trades)
-  --topic=TOPIC           Pub/Sub topic ID (default: sgx-equity-trades-topic)
-  --dlq-sub=DLQ_SUB       DLQ pull subscription ID (default: sgx-equity-trades-dlq-sub)
-  --datascan=SCAN         Dataplex Data Quality Scan ID (default: sgx-equity-trades-dq)
-  --preset={global|sgx}   Market data preset (default: global)
+  --topic=TOPIC           Pub/Sub topic ID (default: acx-equity-trades-topic)
+  --dlq-sub=DLQ_SUB       DLQ pull subscription ID (default: acx-equity-trades-dlq-sub)
+  --datascan=SCAN         Dataplex Data Quality Scan ID (default: acx-equity-trades-dq)
+  --preset={global|acx}   Market data preset (default: global)
   --global                Shortcut for --preset=global (US tech equities)
-  --sgx                   Shortcut for --preset=sgx (Singapore Exchange counters)
+  --acx                   Shortcut for --preset=acx (Acme Exchange counters)
   --mode={live|simulated} Execution mode: 'live' (GCP) or 'simulated' (offline) [default: simulated]
   --live                  Shortcut for --mode=live
   --simulated             Shortcut for --mode=simulated
@@ -67,7 +67,7 @@ while [[ $# -gt 0 ]]; do
     --preset=*) PRESET="${1#*=}" ;;
     --preset) PRESET="$2"; shift ;;
     --global) PRESET="global" ;;
-    --sgx) PRESET="sgx" ;;
+    --acx) PRESET="acx" ;;
     --mode=*) MODE="${1#*=}" ;;
     --mode) MODE="$2"; shift ;;
     --live) MODE="live" ;;
@@ -87,7 +87,7 @@ fi
 
 if [[ -z "${PROJECT_ID}" ]]; then
   if [[ "${MODE}" == "simulated" ]]; then
-    PROJECT_ID="sgx-demo-project"
+    PROJECT_ID="acx-demo-project"
   else
     echo "[ERROR] PROJECT_ID is required for live mode. Pass --project-id or set gcloud project." >&2
     exit 1
@@ -133,7 +133,7 @@ else
   if [[ "${PRESET}" == "global" ]]; then
     echo "   [SIMULATION] Publishing 20 valid trade executions (AAPL, GOOGL, MSFT, NVDA, AMZN)..."
   else
-    echo "   [SIMULATION] Publishing 20 valid trade executions (DBS, Singtel, UOB, OCBC, SIA)..."
+    echo "   [SIMULATION] Publishing 20 valid trade executions (Acme Holdings A, Acme Holdings B, Acme Holdings C, Acme Holdings D, Acme Holdings E)..."
   fi
   echo "   ✓ Conforming trades accepted by Pub/Sub wire gate and committed via Storage Write API."
 fi
@@ -177,19 +177,19 @@ if [[ "${MODE}" == "live" ]]; then
   (trade_id, instrument_code, price, volume, buyer_id, seller_id, trade_timestamp, trade_status, subscription_name, message_id, publish_time, attributes)
   VALUES
   -- 1. Freshness SLA Breach (>2 hours old)
-  ('TR-VIOL-FRESHNESS-001', 'D05.SI', 35.80, 2500, 'BROKER_DBS_01', 'BROKER_OCBC_02', TIMESTAMP_SUB(CURRENT_TIMESTAMP(), INTERVAL 4 HOUR), 'EXECUTED', 'manual_inj', 'msg-inj-01', CURRENT_TIMESTAMP(), '{}'),
+  ('TR-VIOL-FRESHNESS-001', 'Q04.XA', 35.80, 2500, 'BROKER_BKA_01', 'BROKER_BKB_02', TIMESTAMP_SUB(CURRENT_TIMESTAMP(), INTERVAL 4 HOUR), 'EXECUTED', 'manual_inj', 'msg-inj-01', CURRENT_TIMESTAMP(), '{}'),
   -- 2. Negative Price Breach (Validity range)
-  ('TR-VIOL-PRICE-002', 'Z74.SI', -12.50, 500, 'BROKER_UOB_01', 'BROKER_DBS_02', CURRENT_TIMESTAMP(), 'EXECUTED', 'manual_inj', 'msg-inj-02', CURRENT_TIMESTAMP(), '{}'),
+  ('TR-VIOL-PRICE-002', 'Q09.XA', -12.50, 500, 'BROKER_BKC_01', 'BROKER_BKA_02', CURRENT_TIMESTAMP(), 'EXECUTED', 'manual_inj', 'msg-inj-02', CURRENT_TIMESTAMP(), '{}'),
   -- 3. Zero Volume Breach (Validity range)
-  ('TR-VIOL-VOL-003', 'O39.SI', 15.40, 0, 'BROKER_CITI_01', 'BROKER_SCB_01', CURRENT_TIMESTAMP(), 'EXECUTED', 'manual_inj', 'msg-inj-03', CURRENT_TIMESTAMP(), '{}'),
+  ('TR-VIOL-VOL-003', 'Q07.XA', 15.40, 0, 'BROKER_BKD_01', 'BROKER_BKE_01', CURRENT_TIMESTAMP(), 'EXECUTED', 'manual_inj', 'msg-inj-03', CURRENT_TIMESTAMP(), '{}'),
   -- 4. Anti-Wash Trading Breach (buyer_id == seller_id)
-  ('TR-VIOL-WASH-004', 'U11.SI', 32.10, 10000, 'WASH_BROKER_999', 'WASH_BROKER_999', CURRENT_TIMESTAMP(), 'EXECUTED', 'manual_inj', 'msg-inj-04', CURRENT_TIMESTAMP(), '{}');
+  ('TR-VIOL-WASH-004', 'Q08.XA', 32.10, 10000, 'WASH_BROKER_999', 'WASH_BROKER_999', CURRENT_TIMESTAMP(), 'EXECUTED', 'manual_inj', 'msg-inj-04', CURRENT_TIMESTAMP(), '{}');
   "
   echo "   ✓ Injected 4 controlled SLA breaches into ${DATASET_ID}.${TABLE_ID}."
 else
   echo "   [SIMULATION] Injecting 4 controlled financial SLA violations into test fixture:"
   echo "     - TR-VIOL-FRESHNESS-001: trade_timestamp = NOW - 4 HOURS (Freshness SLA breach)"
-  echo "     - TR-VIOL-PRICE-002: price = -12.50 SGD (Validity range breach)"
+  echo "     - TR-VIOL-PRICE-002: price = -12.50 XTS (Validity range breach)"
   echo "     - TR-VIOL-VOL-003: volume = 0 shares (Validity range breach)"
   echo "     - TR-VIOL-WASH-004: buyer_id = seller_id = 'WASH_BROKER_999' (Financial Integrity breach)"
 fi

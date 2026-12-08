@@ -71,7 +71,7 @@ class TestContractPortal(unittest.TestCase):
         spec_path = REPO_ROOT / "config" / "dataplex_dq_spec.yaml"
         sim = OfflineSimulationEngine(
             project_id="demo-project",
-            dataset_id="sgx_market_data",
+            dataset_id="acx_market_data",
             table_id="equity_trades",
             spec_file=spec_path,
         )

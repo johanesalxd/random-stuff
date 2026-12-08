@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # ==============================================================================
-# SGX Google Cloud Data Contracts - Clean Infrastructure Teardown
+# ACX Google Cloud Data Contracts - Clean Infrastructure Teardown
 # Safe Reverse-Dependency Deletion of Dataplex, Pub/Sub & BigQuery Resources
 # ==============================================================================
 set -euo pipefail
@@ -10,14 +10,14 @@ trap 'echo "[ERROR] cleanup.sh failed at line $LINENO" >&2' ERR
 # Default Configuration
 PROJECT_ID="${PROJECT_ID:-$(gcloud config get-value project 2>/dev/null || echo '')}"
 REGION="asia-southeast1"
-DATASET_ID="sgx_market_data"
+DATASET_ID="acx_market_data"
 TABLE_ID="equity_trades"
-TOPIC_ID="sgx-equity-trades-topic"
-SCHEMA_ID="sgx-trades-schema"
-DLQ_TOPIC_ID="sgx-equity-trades-dlq-topic"
-DLQ_SUB_ID="sgx-equity-trades-dlq-sub"
-BQ_SUB_ID="sgx-equity-trades-bq-sub"
-DATASCAN_ID="sgx-equity-trades-dq"
+TOPIC_ID="acx-equity-trades-topic"
+SCHEMA_ID="acx-trades-schema"
+DLQ_TOPIC_ID="acx-equity-trades-dlq-topic"
+DLQ_SUB_ID="acx-equity-trades-dlq-sub"
+BQ_SUB_ID="acx-equity-trades-bq-sub"
+DATASCAN_ID="acx-equity-trades-dq"
 ASPECT_TYPE_ID="data-contract-spec"
 FORCE=false
 WITH_CATALOG=false
@@ -31,14 +31,14 @@ Safely deletes all Google Cloud Data Contract resources in reverse dependency or
 Options:
   --project-id=ID         GCP Project ID (default: current gcloud project)
   --region=REGION         GCP Region (default: asia-southeast1)
-  --dataset=DATASET       BigQuery dataset ID (default: sgx_market_data)
+  --dataset=DATASET       BigQuery dataset ID (default: acx_market_data)
   --table=TABLE           BigQuery table ID (default: equity_trades)
-  --topic=TOPIC           Pub/Sub topic ID (default: sgx-equity-trades-topic)
-  --schema=SCHEMA         Pub/Sub schema ID (default: sgx-trades-schema)
-  --dlq-topic=DLQ_TOPIC   Dead-letter topic ID (default: sgx-equity-trades-dlq-topic)
-  --dlq-sub=DLQ_SUB       Dead-letter pull subscription ID (default: sgx-equity-trades-dlq-sub)
-  --sub=SUB               BigQuery direct subscription ID (default: sgx-equity-trades-bq-sub)
-  --datascan=SCAN         Dataplex Data Quality Scan ID (default: sgx-equity-trades-dq)
+  --topic=TOPIC           Pub/Sub topic ID (default: acx-equity-trades-topic)
+  --schema=SCHEMA         Pub/Sub schema ID (default: acx-trades-schema)
+  --dlq-topic=DLQ_TOPIC   Dead-letter topic ID (default: acx-equity-trades-dlq-topic)
+  --dlq-sub=DLQ_SUB       Dead-letter pull subscription ID (default: acx-equity-trades-dlq-sub)
+  --sub=SUB               BigQuery direct subscription ID (default: acx-equity-trades-bq-sub)
+  --datascan=SCAN         Dataplex Data Quality Scan ID (default: acx-equity-trades-dq)
   --aspect-type=ASPECT    Dataplex Aspect Type ID (default: data-contract-spec)
   --with-catalog          Also delete Dataplex Business Glossary, EntryLinks, and Data Product
   --force                 Non-interactive mode; bypass [y/N] confirmation prompt
@@ -85,7 +85,7 @@ if [[ -z "${PROJECT_ID}" ]]; then
 fi
 
 echo "========================================================================"
-echo "   SGX GOOGLE CLOUD DATA CONTRACTS - INFRASTRUCTURE TEARDOWN            "
+echo "   ACX GOOGLE CLOUD DATA CONTRACTS - INFRASTRUCTURE TEARDOWN            "
 echo "========================================================================"
 echo "Project ID       : ${PROJECT_ID}"
 echo "Region           : ${REGION}"
@@ -99,7 +99,7 @@ echo "Force Mode       : ${FORCE}"
 echo "========================================================================"
 
 if [[ "${FORCE}" != "true" ]]; then
-  echo "WARNING: This will permanently delete all SGX Data Contract resources in project '${PROJECT_ID}':"
+  echo "WARNING: This will permanently delete all ACX Data Contract resources in project '${PROJECT_ID}':"
   echo "  - Dataplex DataScan: ${DATASCAN_ID}"
   echo "  - Dataplex Aspect Type: ${ASPECT_TYPE_ID}"
   echo "  - Pub/Sub Subscription: ${BQ_SUB_ID}"
@@ -213,5 +213,5 @@ bq rm -r -f -d "${PROJECT_ID}:${DATASET_ID}" 2>/dev/null || true
 echo "   ✓ Dataset deleted (if existed)."
 
 echo -e "\n========================================================================"
-echo "   [SUCCESS] Cleanup complete. All SGX Data Contract resources removed."
+echo "   [SUCCESS] Cleanup complete. All ACX Data Contract resources removed."
 echo "========================================================================"

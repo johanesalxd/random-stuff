@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """
-SGX Equity Trade Event Producer & Data Contract Verification Script.
+ACX Equity Trade Event Producer & Data Contract Verification Script.
 
 Demonstrates two-tier Google Cloud Data Contract enforcement:
 1. Wire-Level Perimeter Defense: Synchronous INVALID_ARGUMENT rejection via
@@ -28,7 +28,7 @@ from typing import Any, Dict, List, Optional, Tuple
 
 
 # ==============================================================================
-# Market Data Fixtures & Constants (Global & SGX Presets)
+# Market Data Fixtures & Constants (Global & ACX Presets)
 # ==============================================================================
 
 GLOBAL_INSTRUMENTS = [
@@ -39,12 +39,12 @@ GLOBAL_INSTRUMENTS = [
     {"ticker": "AMZN", "name": "Amazon.com Inc.", "base_price": 186.40},
 ]
 
-SGX_INSTRUMENTS = [
-    {"ticker": "D05.SI", "name": "DBS Group Holdings", "base_price": 35.80},
-    {"ticker": "Z74.SI", "name": "Singtel", "base_price": 3.15},
-    {"ticker": "U11.SI", "name": "United Overseas Bank", "base_price": 32.40},
-    {"ticker": "O39.SI", "name": "Oversea-Chinese Banking Corp", "base_price": 15.20},
-    {"ticker": "C6L.SI", "name": "Singapore Airlines", "base_price": 6.45},
+ACX_INSTRUMENTS = [
+    {"ticker": "Q04.XA", "name": "Acme Holdings A", "base_price": 35.80},
+    {"ticker": "Q09.XA", "name": "Acme Holdings B", "base_price": 3.15},
+    {"ticker": "Q08.XA", "name": "Acme Holdings C", "base_price": 32.40},
+    {"ticker": "Q07.XA", "name": "Acme Holdings D", "base_price": 15.20},
+    {"ticker": "Q03.XA", "name": "Acme Holdings E", "base_price": 6.45},
 ]
 
 GLOBAL_BUYER_BROKERS = [
@@ -63,24 +63,24 @@ GLOBAL_SELLER_BROKERS = [
     "BROKER_KAPPA_02",
 ]
 
-SGX_BUYER_BROKERS = [
-    "BROKER_DBS_01",
-    "BROKER_UOB_01",
-    "BROKER_CITI_01",
-    "BROKER_HSBC_01",
-    "BROKER_SCB_01",
+ACX_BUYER_BROKERS = [
+    "BROKER_BKA_01",
+    "BROKER_BKC_01",
+    "BROKER_BKD_01",
+    "BROKER_BKF_01",
+    "BROKER_BKE_01",
 ]
 
-SGX_SELLER_BROKERS = [
-    "BROKER_OCBC_02",
-    "BROKER_DBS_02",
-    "BROKER_SCB_02",
-    "BROKER_MAYBANK_01",
-    "BROKER_CITI_02",
+ACX_SELLER_BROKERS = [
+    "BROKER_BKB_02",
+    "BROKER_BKA_02",
+    "BROKER_BKE_02",
+    "BROKER_BKG_01",
+    "BROKER_BKD_02",
 ]
 
-BUYER_BROKERS = SGX_BUYER_BROKERS
-SELLER_BROKERS = SGX_SELLER_BROKERS
+BUYER_BROKERS = ACX_BUYER_BROKERS
+SELLER_BROKERS = ACX_SELLER_BROKERS
 LOT_SIZES = [100, 500, 1000, 2000, 5000, 10000]
 
 
@@ -274,10 +274,10 @@ def initialize_engine(engine_choice: str) -> Tuple[BasePublisherEngine, str]:
 # Payload Generators
 # ==============================================================================
 
-def generate_valid_trades(count: int, preset: str = "sgx") -> List[Dict[str, Any]]:
+def generate_valid_trades(count: int, preset: str = "acx") -> List[Dict[str, Any]]:
     """Generates conforming equity trade execution events.
 
-    Supports both 'global' (US tech equities) and 'sgx' (Singapore Exchange counters).
+    Supports both 'global' (US tech equities) and 'acx' (Acme Exchange counters).
     Guarantees:
     - Unique trade_id per transaction.
     - Valid ticker and realistic price.
@@ -296,10 +296,10 @@ def generate_valid_trades(count: int, preset: str = "sgx") -> List[Dict[str, Any
         seller_list = GLOBAL_SELLER_BROKERS
         id_prefix = "TR-GL"
     else:
-        instruments = SGX_INSTRUMENTS
-        buyer_list = SGX_BUYER_BROKERS
-        seller_list = SGX_SELLER_BROKERS
-        id_prefix = "TR-SGX"
+        instruments = ACX_INSTRUMENTS
+        buyer_list = ACX_BUYER_BROKERS
+        seller_list = ACX_SELLER_BROKERS
+        id_prefix = "TR-ACX"
 
     for i in range(count):
         inst = instruments[i % len(instruments)]
@@ -375,8 +375,8 @@ def generate_dlq_trigger_payload(invalid_timestamp: str = "NOT_A_TIMESTAMP") -> 
 
 def run_mode_valid(engine: BasePublisherEngine, project_id: str, topic: str, count: int, delay: float, verbose: bool, preset: str = "global") -> int:
     """Executes Mode 1: Conforming trade events publishing."""
-    currency = "USD" if preset == "global" else "SGD"
-    label = "Global Tech" if preset == "global" else "SGX"
+    currency = "USD" if preset == "global" else "XTS"
+    label = "Global Tech" if preset == "global" else "ACX"
     print(f"\n[MODE: VALID] Generating and streaming {count} conforming {label} equity trade events...")
     trades = generate_valid_trades(count, preset=preset)
     successful = 0
@@ -499,7 +499,7 @@ def run_mode_trigger_dlq(engine: BasePublisherEngine, project_id: str, topic: st
 
 def main():
     parser = argparse.ArgumentParser(
-        description="SGX Equity Trade Event Producer & Data Contract Verification Script.",
+        description="ACX Equity Trade Event Producer & Data Contract Verification Script.",
         formatter_class=argparse.RawDescriptionHelpFormatter,
     )
     parser.add_argument(
@@ -509,8 +509,8 @@ def main():
     )
     parser.add_argument(
         "--topic",
-        default="sgx-equity-trades-topic",
-        help="Target Pub/Sub topic name or full resource path (default: 'sgx-equity-trades-topic').",
+        default="acx-equity-trades-topic",
+        help="Target Pub/Sub topic name or full resource path (default: 'acx-equity-trades-topic').",
     )
     parser.add_argument(
         "--mode",
@@ -543,14 +543,14 @@ def main():
     )
     parser.add_argument(
         "--dlq-sub",
-        default="sgx-equity-trades-dlq-sub",
-        help="DLQ subscription name for --wait-for-dlq verification (default: 'sgx-equity-trades-dlq-sub').",
+        default="acx-equity-trades-dlq-sub",
+        help="DLQ subscription name for --wait-for-dlq verification (default: 'acx-equity-trades-dlq-sub').",
     )
     parser.add_argument(
         "--preset",
-        choices=["global", "sgx"],
+        choices=["global", "acx"],
         default="global",
-        help="Market data preset: 'global' (US tech equities AAPL, GOOGL, MSFT, etc.) or 'sgx' (Singapore Exchange counters D05.SI, Z74.SI, etc.) [default: global].",
+        help="Market data preset: 'global' (US tech equities AAPL, GOOGL, MSFT, etc.) or 'acx' (Acme Exchange counters Q04.XA, Q09.XA, etc.) [default: global].",
     )
     parser.add_argument(
         "--verbose",

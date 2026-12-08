@@ -3,9 +3,9 @@
 -- Generated from contract.odcs.yaml + config/business_glossary.yaml
 -- Do not edit manually; run: python3 scripts/provision_catalog.py render-sql
 -- =============================================================================
-CREATE OR REPLACE VIEW `${PROJECT_ID}.sgx_market_data.equity_trades_curated` (
-    trade_id OPTIONS(description="[Inherited: Upstream Source Dictionary] (FIX 4.2 Tag 17 (ExecID) / contract.odcs.yaml#trade_id) Unique trade execution identifier (e.g. TR-SGX-20260914-001) assigned deterministically by the Exchange Order Matching Engine upon order match. Required primary key; must not be null."),
-    instrument_code OPTIONS(description="[Inherited: Upstream Source Dictionary] (FIX 4.2 Tag 48 (SecurityID) / contract.odcs.yaml#instrument_code) Exchange-listed security ticker symbol (e.g. D05.SI, Z74.SI, O39.SI) identifying the traded equity instrument. Required field; must not be null."),
+CREATE OR REPLACE VIEW `${PROJECT_ID}.acx_market_data.equity_trades_curated` (
+    trade_id OPTIONS(description="[Inherited: Upstream Source Dictionary] (FIX 4.2 Tag 17 (ExecID) / contract.odcs.yaml#trade_id) Unique trade execution identifier (e.g. TR-ACX-20260914-001) assigned deterministically by the Exchange Order Matching Engine upon order match. Required primary key; must not be null."),
+    instrument_code OPTIONS(description="[Inherited: Upstream Source Dictionary] (FIX 4.2 Tag 48 (SecurityID) / contract.odcs.yaml#instrument_code) Exchange-listed security ticker symbol (e.g. Q04.XA, Q09.XA, Q07.XA) identifying the traded equity instrument. Required field; must not be null."),
     price OPTIONS(description="[Inherited: Upstream Source Dictionary] (FIX 4.2 Tag 31 (LastPx) / contract.odcs.yaml#price) Executed trade price per share in settlement currency (NUMERIC). Must not be null and must be strictly positive (price > 0)."),
     volume OPTIONS(description="[Inherited: Upstream Source Dictionary] (FIX 4.2 Tag 32 (LastQty) / contract.odcs.yaml#volume) Number of shares matched in the execution event (INT64). Must not be null and must be strictly positive (volume > 0)."),
     buyer_id OPTIONS(description="[Inherited: Upstream Source Dictionary] (Clearing Member Buy Account / contract.odcs.yaml#buyer_id) Clearing member participant identifier on the buy side of the matched trade. Subject to the anti-wash-trading integrity assertion (buyer_id != seller_id)."),
@@ -31,7 +31,7 @@ SELECT
     trade_status,
     ROUND(price * volume, 2) AS notional_value,
     (buyer_id = seller_id) AS wash_trade_flag
-FROM `${PROJECT_ID}.sgx_market_data.equity_trades`
+FROM `${PROJECT_ID}.acx_market_data.equity_trades`
 WHERE
     trade_id IS NOT NULL
     AND instrument_code IS NOT NULL
