@@ -19,6 +19,7 @@ Portable operating contract for coding agents. For code creation, modification, 
 - Delegate, parallelize, or isolate work in branches/worktrees only when scale, independence, or blast radius justifies it.
 - Investigate failures before changing direction. Continue safe diagnosis and verification unless blocked, unsafe, or outside scope.
 - Ask only when ambiguity materially affects correctness, scope, safety, cost, or external consequences.
+- If a requested approach looks inferior to an available alternative or carries lifecycle/security cost, say so briefly before proceeding; the user's decision stands.
 
 ## Safety and Authority
 
